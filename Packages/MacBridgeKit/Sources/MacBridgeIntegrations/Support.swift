@@ -56,12 +56,19 @@ func plural(_ count: Int, _ noun: String, _ plural: String? = nil) -> String {
 extension ToolResult {
     /// Encodes `output` with snake_case keys and nil fields omitted.
     static func encoding(_ output: some Encodable, summary: String? = nil, images: [ToolImage] = []) throws -> ToolResult {
-        let encoder = JSONEncoder()
-        encoder.keyEncodingStrategy = .convertToSnakeCase
-        let data = try encoder.encode(output)
-        return ToolResult(structured: try JSONValue(data: data), summary: summary, images: images)
+        ToolResult(structured: try JSONValue(encodingSnakeCase: output), summary: summary, images: images)
     }
 }
+
+extension JSONValue {
+    /// Encodes with snake_case keys, like ``ToolResult/encoding(_:summary:images:)``.
+    init(encodingSnakeCase value: some Encodable) throws {
+        let encoder = JSONEncoder()
+        encoder.keyEncodingStrategy = .convertToSnakeCase
+        self = try JSONValue(data: encoder.encode(value))
+    }
+}
+
 
 /// Validates an absolute URL string an assistant passed.
 func parseURL(_ raw: String, argument: String) throws(ToolError) -> URL {
