@@ -20,7 +20,7 @@ public struct NotesService: IntegrationService {
         let tree = NotesTree(accounts: try await backend.accounts(), folders: try await backend.folders())
         var resources: [ShareableResource] = []
         for account in tree.accounts.values.sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
-            resources.append(ShareableResource(id: NotesTree.accountKey(account.id), title: String(localized: "All folders in \(account.name)"), group: account.name))
+            resources.append(ShareableResource(id: NotesTree.accountKey(account.id), title: String(localized: "All Folders"), group: account.name))
             let folders = tree.folders.values.filter { $0.accountID == account.id }
                 .sorted { tree.path($0.id).localizedStandardCompare(tree.path($1.id)) == .orderedAscending }
             for folder in folders {

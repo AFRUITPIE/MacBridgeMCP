@@ -21,7 +21,7 @@ public struct MessagesService: IntegrationService {
         let conversations = try await backend.conversations()
         let names = await backend.contactNames(for: Set(conversations.filter { $0.displayName?.nonEmpty == nil }.flatMap(\.participants)))
         return conversations.map {
-            ShareableResource(id: $0.id, title: $0.title(names: names), group: String(localized: "Conversations"),
+            ShareableResource(id: $0.id, title: $0.title(names: names), group: "",
                               detail: $0.participants.joined(separator: ", "))
         }
     }

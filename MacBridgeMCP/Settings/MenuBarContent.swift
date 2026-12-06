@@ -6,7 +6,7 @@ import SwiftUI
 /// the one view that's always alive.
 struct MenuBarLabel: View {
     let model: AppModel
-    @Environment(\.openSettings) private var openSettings
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Image(systemName: model.serviceProblem == nil ? "point.3.connected.trianglepath.dotted" : "exclamationmark.triangle")
@@ -15,12 +15,12 @@ struct MenuBarLabel: View {
             // Also runs when the label first appears, so a request that arrived during
             // launch (a hand-off from a second copy) isn't lost.
             .task(id: model.settingsRequests) {
-                if model.settingsRequests > 0 { openSettings() }
+                if model.settingsRequests > 0 { openWindow(id: SettingsView.windowID) }
             }
     }
 }
 
-/// The status item's menu: what's connected and what's shared.
+/// The status item's menu: what's connected, Settings and Quit.
 struct MenuBarContent: View {
     let model: AppModel
 
@@ -36,17 +36,6 @@ struct MenuBarContent: View {
             } else {
                 ForEach(model.sessions) { session in
                     Text(session.client.name)
-                }
-            }
-        }
-
-        Section("Shared") {
-            let enabled = Integration.allCases.filter { model.grants[$0].enabled }
-            if enabled.isEmpty {
-                Text("Nothing Shared")
-            } else {
-                ForEach(enabled) { integration in
-                    Label(integration.displayName, systemImage: integration.symbolName)
                 }
             }
         }

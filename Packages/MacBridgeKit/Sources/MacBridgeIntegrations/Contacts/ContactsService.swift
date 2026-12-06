@@ -18,7 +18,7 @@ public struct ContactsService: IntegrationService {
 
     public func resources() async throws -> [ShareableResource] {
         try await backend.accounts().map {
-            ShareableResource(id: $0.id, title: $0.title, group: String(localized: "Accounts"), isReadOnly: !$0.isWritable)
+            ShareableResource(id: $0.id, title: $0.title, group: "", isReadOnly: !$0.isWritable)
         }
     }
 

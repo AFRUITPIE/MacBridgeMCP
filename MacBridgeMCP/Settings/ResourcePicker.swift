@@ -9,22 +9,31 @@ struct ResourcePicker: View {
     @Bindable var model: AppModel
     let integration: Integration
     let title: LocalizedStringKey
-    let footer: LocalizedStringKey
+    let footer: LocalizedStringKey?
     @State private var groups: [ResourceGroup]?
     @State private var error: String?
 
     var body: some View {
         Group {
             if let groups, !groups.isEmpty {
+                // The title is the top-level heading, like "Access"; account names sit
+                // below it as smaller subheadings.
                 ForEach(groups) { group in
                     Section {
                         ForEach(group.rows) { row in
                             self.row(row)
                         }
                     } header: {
-                        Text(group.name)
+                        VStack(alignment: .leading, spacing: 12) {
+                            if group.id == groups.first?.id { Text(title) }
+                            if !group.name.isEmpty {
+                                Text(group.name)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     } footer: {
-                        if group.id == groups.last?.id { Text(footer) }
+                        if group.id == groups.last?.id, let footer { Text(footer) }
                     }
                 }
             } else {
@@ -71,7 +80,7 @@ struct ResourcePicker: View {
         } catch let toolError as ToolError {
             error = toolError.remedy.map { "\(toolError.message) \($0)" } ?? toolError.message
         } catch {
-            self.error = String(localized: "Couldn't load \(integration.resourceNoun): \(error.localizedDescription)")
+            self.error = String(localized: "Couldn't load your \(integration.resourceNoun).")
         }
     }
 }

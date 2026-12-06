@@ -14,8 +14,26 @@ struct MacBridgeApp: App {
             MenuBarLabel(model: delegate.model)
         }
 
-        Settings {
+        // A regular window rather than the Settings scene, which gives the sidebar the
+        // standard toolbar and keeps its width fixed.
+        Window("MacBridgeMCP Settings", id: SettingsView.windowID) {
             SettingsView(model: delegate.model)
+        }
+        .windowResizability(.contentSize)
+        // launchd starts the app for assistants; don't open a window then.
+        .defaultLaunchBehavior(.suppressed)
+        .commands { SettingsCommand() }
+    }
+}
+
+/// App menu › Settings… (⌘,) opens the Settings window.
+struct SettingsCommand: Commands {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { openWindow(id: SettingsView.windowID) }
+                .keyboardShortcut(",")
         }
     }
 }

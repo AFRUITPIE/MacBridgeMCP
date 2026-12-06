@@ -14,8 +14,8 @@ struct IntegrationSettingsView: View {
         Form {
             Section {
                 Toggle(isOn: $model.grants[integration].enabled) {
-                    Text("Share \(integration.displayName) with assistants")
-                    Text(summary)
+                    Text("Share \(integration.displayName)")
+                    if let note { Text(note) }
                 }
                 if grant.enabled, let permission {
                     PermissionRow(state: permission) { model.openPrivacySettings(for: integration) }
@@ -23,9 +23,11 @@ struct IntegrationSettingsView: View {
             }
 
             if grant.enabled {
-                accessSection
+                if integration.supportsWrites || integration == .photos {
+                    accessSection
+                }
                 if integration.usesResourceSelection {
-                    ResourcePicker(model: model, integration: integration, title: sharedTitle, footer: selectionFooter)
+                    ResourcePicker(model: model, integration: integration, title: resourcesTitle, footer: selectionFooter)
                 }
             }
         }
@@ -38,61 +40,53 @@ struct IntegrationSettingsView: View {
     @ViewBuilder private var accessSection: some View {
         Section("Access") {
             if integration.supportsWrites {
-                Toggle(isOn: $model.grants[integration].writesEnabled) {
-                    Text("Allow changes")
-                    Text("Assistants can create and edit items in what you share.")
-                }
+                Toggle("Allow changes", isOn: $model.grants[integration].writesEnabled)
                 if integration.supportsDeletions {
                     Toggle(isOn: $model.grants[integration].deletionsEnabled) {
                         Text("Allow deleting")
-                        Text(integration == .photos
-                             ? "Assistants can delete photos and albums. Deleted photos go to Recently Deleted, and Photos asks you to confirm."
-                             : "Assistants can delete items in what you share.")
+                        if integration == .photos {
+                            Text("Deleted photos go to Recently Deleted, and Photos asks you to confirm.")
+                        }
                     }
                     .disabled(!grant.writesEnabled)
                 }
-            } else {
-                LabeledContent("Assistants can") { Text("Read only") }
             }
             if integration == .photos {
-                Toggle(isOn: $model.grants[integration].includesLocation) {
-                    Text("Include photo locations")
-                    Text("Assistants see where photos were taken, to about 100 meters.")
-                }
+                Toggle("Include photo locations", isOn: $model.grants[integration].includesLocation)
             }
         }
     }
 
-    private var summary: LocalizedStringKey {
+    /// Only what the controls below don't already say.
+    private var note: LocalizedStringKey? {
         switch integration {
-        case .calendar: "Events in the calendars you choose."
-        case .reminders: "Reminders in the lists you choose. Lists assistants create are shared automatically."
-        case .contacts: "Contacts in the accounts you choose."
-        case .music: "Search Apple Music and your library; with changes allowed, add music and build playlists."
-        case .notes: "Notes in the accounts and folders you choose. Locked notes stay private."
-        case .mail: "Messages in the mailboxes you choose. Always read-only."
-        case .photos: "Photos in the albums you choose, or your whole library."
-        case .messages: "iMessage conversations you choose. Always read-only. Needs Full Disk Access."
+        case .reminders: "Lists an assistant creates are shared too."
+        case .music: "Your library and Apple Music search."
+        case .notes: "Locked notes stay private."
+        case .mail: "Read only."
+        case .messages: "Read only. Needs Full Disk Access."
+        case .calendar, .contacts, .photos: nil
         }
     }
 
-    private var sharedTitle: LocalizedStringKey {
+    private var resourcesTitle: LocalizedStringKey {
         switch integration {
-        case .calendar: "Shared Calendars"
-        case .reminders: "Shared Lists"
-        case .contacts: "Shared Accounts"
-        case .notes: "Shared Folders"
-        case .mail: "Shared Mailboxes"
-        case .photos: "Shared Albums"
-        case .messages: "Shared Conversations"
-        case .music: "Shared Items"
+        case .calendar: "Calendars"
+        case .reminders: "Lists"
+        case .contacts: "Accounts"
+        case .notes: "Folders"
+        case .mail: "Mailboxes"
+        case .photos: "Photos"
+        case .messages: "Conversations"
+        case .music: "Items"
         }
     }
 
-    private var selectionFooter: LocalizedStringKey {
+    private var selectionFooter: LocalizedStringKey? {
         switch integration {
-        case .notes, .mail: "Sharing a folder or account also shares everything inside it, including items added later."
-        default: "Assistants can't see anything you don't select."
+        case .notes: "Folders added later inside a shared folder are shared too."
+        case .mail: "Mailboxes added later inside a shared mailbox are shared too."
+        default: nil
         }
     }
 }

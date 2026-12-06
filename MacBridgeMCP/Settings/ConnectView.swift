@@ -51,14 +51,10 @@ struct ConnectView: View {
                 }
             } header: {
                 Text(client.hint)
-            } footer: {
-                Text("Assistants start MacBridgeMCP's helper when they need it. They only see what you share.")
             }
 
-            Section("Connected Now") {
-                if model.sessions.isEmpty {
-                    Text("No assistants connected.").foregroundStyle(.secondary)
-                } else {
+            if !model.sessions.isEmpty {
+                Section("Connected Now") {
                     ForEach(model.sessions) { session in
                         LabeledContent(session.client.name) {
                             Text(session.connectedAt, style: .relative)

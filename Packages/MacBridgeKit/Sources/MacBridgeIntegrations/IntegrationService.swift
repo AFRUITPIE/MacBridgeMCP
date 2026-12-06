@@ -35,6 +35,7 @@ public struct ShareableResource: Identifiable, Hashable, Sendable {
     public var id: String
     public var title: String
     /// Usually the account name, so resources with the same name can be told apart.
+    /// Empty when there's only one group and a name would add nothing.
     public var group: String
     public var detail: String?
     /// The parent resource, for hierarchies (Notes folders, Mail mailboxes).

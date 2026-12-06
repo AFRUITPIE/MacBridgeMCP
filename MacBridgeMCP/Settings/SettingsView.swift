@@ -1,52 +1,43 @@
 import MacBridgeCore
 import SwiftUI
 
-/// Settings: a fixed sidebar with one pane per integration, then Connect.
+/// Settings: a sidebar with one pane per integration, then Connect.
 struct SettingsView: View {
+    static let windowID = "settings"
+
     let model: AppModel
     /// The HIG asks Settings to reopen on the pane the user last viewed.
     @AppStorage("settingsPane") private var pane = Integration.calendar.rawValue
 
     var body: some View {
-        // A fixed sidebar: a sidebar-style list beside the pane, with no split view to
-        // resize or collapse.
-        HStack(spacing: 0) {
+        // Every column always shows and there's no toggle, so the sidebar can't collapse.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: Binding($pane)) {
-                Section("Sharing") {
+                Section {
                     ForEach(Integration.allCases) { integration in
                         Label(integration.displayName, systemImage: integration.symbolName)
                             .tag(integration.rawValue)
                     }
                 }
-                Section("Assistants") {
+                Section {
                     Label("Connect", systemImage: "link")
                         .tag("connect")
                 }
             }
-            .listStyle(.sidebar)
-            .frame(width: 200)
-
-            Divider()
-                .ignoresSafeArea()
-
-            Group {
-                if let integration = Integration(rawValue: pane) {
-                    IntegrationSettingsView(model: model, integration: integration)
-                        .id(integration)
-                        .navigationTitle(integration.displayName)
-                } else {
-                    ConnectView(model: model)
-                        .navigationTitle("Connect")
-                }
+            .navigationSplitViewColumnWidth(min: 200, ideal: 200, max: 200)
+            .toolbar(removing: .sidebarToggle)
+        } detail: {
+            if let integration = Integration(rawValue: pane) {
+                IntegrationSettingsView(model: model, integration: integration)
+                    .id(integration)
+                    .navigationTitle(integration.displayName)
+            } else {
+                ConnectView(model: model)
+                    .navigationTitle("Connect")
             }
-            .frame(maxWidth: .infinity)
         }
         .frame(width: 760)
         .frame(minHeight: 520)
-        // The sidebar shows which pane is open, so the title bar needs no title or
-        // background (Apple's Destination Video sample does the same).
-        .toolbar(removing: .title)
-        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .task { await model.refreshPermissions() }
     }
 }

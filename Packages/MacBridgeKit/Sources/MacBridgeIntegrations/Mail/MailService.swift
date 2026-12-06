@@ -23,7 +23,7 @@ public struct MailService: IntegrationService {
         let mailboxes = try await backend.mailboxes()
         var resources: [ShareableResource] = []
         for account in accounts {
-            resources.append(ShareableResource(id: MailMailbox.accountKey(account.id), title: String(localized: "All mailboxes in \(account.name)"), group: account.name))
+            resources.append(ShareableResource(id: MailMailbox.accountKey(account.id), title: String(localized: "All Mailboxes"), group: account.name))
             for mailbox in mailboxes where mailbox.accountID == account.id {
                 let parent = mailbox.path.count > 1 ? MailMailbox.key(accountID: account.id, path: mailbox.path.dropLast()) : MailMailbox.accountKey(account.id)
                 resources.append(ShareableResource(id: mailbox.key, title: mailbox.path.last ?? "", group: account.name, parentID: parent))
