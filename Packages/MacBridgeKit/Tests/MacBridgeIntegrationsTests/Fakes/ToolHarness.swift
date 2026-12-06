@@ -1,6 +1,7 @@
 import Foundation
 import MacBridgeCore
 @testable import MacBridgeIntegrations
+import Synchronization
 import Testing
 
 /// Runs tools through the real `ToolRunner` with in-memory grants, a fixed clock and time zone.
@@ -59,4 +60,10 @@ extension Date {
     init(_ rfc3339: String) {
         self = try! Date(rfc3339, strategy: .iso8601)
     }
+}
+
+final class Counter: Sendable {
+    private let value = Mutex(0)
+    func increment() { value.withLock { $0 += 1 } }
+    var count: Int { value.withLock { $0 } }
 }
