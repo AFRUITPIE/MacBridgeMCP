@@ -1,78 +1,65 @@
 # MacBridgeMCP
 
-MacBridgeMCP is a macOS menu bar app that lets **Claude Desktop** and **Gemini CLI** work with your Calendar, Reminders, Contacts, Apple Music, Notes, Mail, Photos, and Messages, limited to exactly what you choose to share.
+MacBridgeMCP is a macOS menu bar app that lets AI assistants that run local MCP servers (Claude, Gemini CLI, Codex) work with your Calendar, Reminders, Contacts, Apple Music, Notes, Mail, Photos and Messages. They only see what you choose to share.
 
-- **Minimum macOS:** 14.0 (Sonoma)
-- **Transport:** local stdio only. Each assistant launches the bundled `macbridge-mcp` executable.
-- **Default access:** nothing is shared until you turn it on. Everything you share starts read-only, and you allow changes separately for each integration. Mail and Messages are always read-only.
+- **Requires:** macOS 26 or later. Building requires Xcode 27 or later.
+- **Transport:** local stdio only. Each assistant launches the bundled `macbridge-mcp` helper.
+- **Default access:** nothing is shared until you turn it on. What you share starts read-only. You allow changes, and separately deleting, per integration. Mail and Messages are always read-only.
 
 ## Privacy, in plain language
 
-MacBridgeMCP reads the Apple data you select, on your Mac. When an assistant calls one of its tools, the assistant receives the result, and it may send that result to its cloud model (Anthropic for Claude, Google for Gemini). Share only what you're comfortable sending to the assistants you use.
+MacBridgeMCP reads the Apple data you select, on your Mac. When an assistant calls a tool, the assistant receives the result and may send it to its cloud model. Share only what you're comfortable sending to the assistants you use. Sharing applies to every assistant connected on this Mac.
 
-What you share in MacBridgeMCP applies to **every** assistant connected on this Mac. There are no per-assistant grants.
-
-Data minimization:
-
-- Search tools return compact results (titles, dates, senders). Full content, such as a message body, a note's text or a contact's fields, is returned only when an assistant asks for that specific item.
+- Search tools return compact results such as titles, dates and senders. Full content, such as a message body, a note's text or a contact card, is returned only when an assistant asks for that item.
 - Free/busy lookups compute availability on the Mac and never return event titles.
-- Photos returns metadata by default. The photo itself is returned only when an assistant asks for it with `include_image` (1568 px by default, any size up to full resolution on request). Location is included only if you turn it on.
-- MacBridgeMCP keeps no logs of your data. Diagnostics go to Apple's unified system log (`os.Logger`) and stderr and contain no personal content. Outcomes of idempotent write requests (`idempotency_key`) are cached locally for 24 hours in `~/Library/Application Support/MacBridgeMCP/idempotency.json` (`0600` permissions) so retries don't duplicate items.
+- Photos returns metadata unless an assistant asks for the image. Locations are included only if you turn them on, rounded to about 100 m.
+- MacBridgeMCP keeps no logs of your data. Diagnostics go to the unified system log without personal content. Results of write requests that pass an `idempotency_key` are kept for 24 hours in `~/Library/Application Support/MacBridgeMCP/idempotency.json`, so retries don't duplicate items.
 
 ## How it works
 
 ```
-Claude Desktop ─┐  stdio (MCP)                 XPC (code-signing checked)
-Gemini CLI ─────┼──> macbridge-mcp (helper) ─────────────> MacBridgeMCP.app ──> EventKit, Contacts,
-(one helper per │    inside the app bundle                  (LaunchAgent,        MusicKit, PhotoKit,
- client session)                                             started on demand)   Apple Events → Notes, Mail
-                                                                                 SQLite → Messages
+Assistant ── stdio (MCP) ──> macbridge-mcp ── XPC (same-team code signing) ──> MacBridgeMCP.app
+(one helper per session)     (inside the app)                                   EventKit, Contacts, MusicKit,
+                                                                               PhotoKit + Vision, Apple Events
+                                                                               (Notes, Mail), SQLite (Messages)
 ```
 
-- Every Apple framework call and Apple Event runs inside the signed app, so macOS permission prompts name **MacBridgeMCP**, not your terminal or Claude.
-- The app registers a LaunchAgent (`SMAppService`) with a Mach service. launchd starts the app the first time a helper connects. If the app has never been opened, the helper opens it once to register the agent.
-- Both sides of the XPC connection require the peer to be signed with the same Apple Team ID and the expected identifier (`com.haydenhong.MacBridgeMCP` or `com.haydenhong.MacBridgeMCP.cli`).
-- Each helper process is its own session, and responses always go back to the request that made them. Changes in Settings apply to running sessions immediately, and the tool list updates through `notifications/tools/list_changed`.
+- Every Apple framework call runs inside the signed app, so permission prompts name MacBridgeMCP.
+- The app registers a launch agent (`SMAppService`) with a Mach service, and launchd starts it when a helper connects. If you open the app from Finder, that copy registers the agent, asks the running copy to show Settings, and quits.
+- XPC accepts only peers signed by the same team with the expected identifier (`com.haydenhong.MacBridgeMCP` or `.cli`).
+- Grants are checked on every call. Settings changes apply to connected sessions immediately and update their tool lists.
 
 ## Build and install
 
-Requirements: Xcode 27 or later, and an Apple Developer team (needed for signing; MusicKit also needs the App ID setup below).
-
-1. Open `MacBridgeMCP.xcodeproj`. Under **Signing & Capabilities** for both targets, choose your team (or copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and customize your team/bundle ID). If you change the bundle ID, `Shared/IPC.swift` derives its Mach service and helper identifiers from `Bundle.main.bundleIdentifier` automatically; update `Config/com.haydenhong.MacBridgeMCP.agent.plist` to match. To debug the service directly in Xcode without LaunchAgent handoff, pass `--service` or set `MACBRIDGE_RUN_SERVICE=1` in the scheme's Run arguments/environment.
-2. Select the **MacBridgeMCP** scheme and choose **Product › Archive**. Then use **Distribute App › Copy App** (or Developer ID for other Macs). A command-line alternative:
+1. Open `MacBridgeMCP.xcodeproj` and choose your team under **Signing & Capabilities** for both targets. Or copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig`. If you change the bundle ID, update `Config/com.haydenhong.MacBridgeMCP.agent.plist` to match.
+2. Build a Release copy and put it in Applications:
    ```bash
    xcodebuild -project MacBridgeMCP.xcodeproj -scheme MacBridgeMCP -configuration Release -derivedDataPath build/release build
    ```
    ```bash
    ditto build/release/Build/Products/Release/MacBridgeMCP.app /Applications/MacBridgeMCP.app
    ```
-3. Open **/Applications/MacBridgeMCP.app** once. Its icon appears in the menu bar and Settings opens.
-4. If macOS shows "Background Items Added" or Settings reports that approval is needed, allow MacBridgeMCP in **System Settings › General › Login Items & Extensions**. This lets assistants start it automatically. It does not open at login on its own.
+3. Open `/Applications/MacBridgeMCP.app` once. If macOS asks, allow it in **System Settings › General › Login Items & Extensions**. This lets assistants start it. It doesn't open at login on its own.
 
-The build embeds the signed helper at `MacBridgeMCP.app/Contents/MacOS/macbridge-mcp` and the LaunchAgent at `Contents/Library/LaunchAgents/`.
+### MusicKit setup
 
-### Tests
+The Music tools need the MusicKit service on the App ID. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), open **com.haydenhong.MacBridgeMCP**, turn on **MusicKit** under App Services, and rebuild. Reading your library needs Sync Library. Adding to your library or playlists also needs an Apple Music subscription.
 
-Open the `MacBridgeMCP` scheme in Xcode and choose **Product › Test** (⌘U). The suite also runs from the command line without requiring signing certificates (the same command runs in GitHub Actions CI):
+## Tests
 
 ```bash
-xcodebuild -project MacBridgeMCP.xcodeproj -scheme MacBridgeMCP -destination 'platform=macOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" test
+cd Packages/MacBridgeKit && swift test
 ```
 
-The test suite uses **Swift Testing** + `XCTest` and is **100% isolated from your real Apple data**: every integration provider uses an in-memory mock backend protocol (or a temporary SQLite fixture for Messages), an in-memory `GrantStore`, and an in-memory `IdempotencyStore`. It covers Core utilities (`Args`, `DateCodec` DST/leap years, `Paging`, `OpaqueRef`, `GrantStore`, `IdempotencyStore`, `ToolRegistry`, `StatusTool`, `InitializeSanitizer`), all 8 integrations (grant isolation, write/delete gates, idempotent batch resume, DST sorting, `NSMutableString` iMessage decoding, Vision clustering), and `SettingsView` UI behavior.
+Everything except the thin app shell lives in the `MacBridgeKit` package, and its tests never touch your data:
 
-### MusicKit developer setup
+- Integration tools run against in-memory fake backends, with in-memory grants and a fixed clock and time zone.
+- Messages queries run against a generated `chat.db` in a temporary folder.
+- Apple Music requests are replayed from canned responses.
+- Notes and Mail scripts are compiled, but no Apple Events are sent.
+- Vision runs on generated images.
 
-The Music tools need MusicKit's automatic developer token, which only works if the App ID has the MusicKit service enabled:
-
-1. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), open the identifier **com.haydenhong.MacBridgeMCP** (Xcode creates it on first signed build).
-2. Under **App Services**, enable **MusicKit** and save.
-3. Rebuild. If Music calls return "Apple Music rejected MacBridgeMCP's developer token", this step is missing or hasn't propagated yet (it can take a few minutes).
-
-Using Music also requires:
-- Searching the catalog: authorization only.
-- Reading the library: Sync Library turned on in the Music app.
-- Creating playlists or adding to your library: an active Apple Music subscription and Sync Library. On macOS, MusicKit's `MusicLibrary` write APIs aren't available, so these go through the Apple Music API with MusicKit's tokens. Apple only allows adding tracks to playlists you created.
+CI (`.github/workflows/ci.yml`) runs the package tests and an unsigned app build on every pull request. `DocsTests` fails when `docs/tools.json` or `docs/TOOLS.md` drift from the code. Regenerate them with `UPDATE_DOCS=1 swift test --filter DocsTests`.
 
 ## Connect an assistant
 
@@ -125,32 +112,21 @@ The command must be the absolute path to the helper inside the app bundle: `<whe
 
 Don't use `~`, because clients don't expand it. Running `--print-config` from the copy you installed prints the right path. If you move the app, open it once from its new location (this re-registers the background service), then update the configs.
 
-## Grant access
+## Share data
 
-Open **MacBridgeMCP › Settings…** from the menu bar and pick an integration in the sidebar. For each integration:
+Open **Settings…** from the menu bar icon and choose an integration in the sidebar:
 
-1. Turn on the switch at the top right of the window. macOS prompts for supported integrations. Messages uses the manual grant below.
-   | Integration | macOS prompt | Where it lives in System Settings › Privacy & Security |
-   |---|---|---|
-   | Calendar | Full calendar access | Calendars |
-   | Reminders | Full reminders access (separate from Calendar) | Reminders |
-   | Contacts | Contacts access | Contacts |
-   | Apple Music | Media & Apple Music | Media & Apple Music |
-   | Notes | Automation: "control Notes" | Automation › MacBridgeMCP › Notes |
-   | Mail | Automation: "control Mail" (separate from Notes) | Automation › MacBridgeMCP › Mail |
-   | Photos | Photos library access | Photos |
-   | Messages | Manual grant for the local Messages store | Full Disk Access |
-2. Choose what to share: calendars, reminder lists, contact accounts, Notes accounts or folders, Mail accounts or mailboxes, Photos albums (or "Entire Photo Library"), or individual iMessage conversations. Account names are shown so calendars or folders with the same name can be told apart.
-   - Selecting a Notes or Mail **account** shares everything in it, including folders added later. Selecting a **folder or mailbox** also shares what's inside it.
-   - Lists, Notes folders, and albums created through MacBridgeMCP are shared automatically.
-3. Optionally turn on **Allow changes** (available for the writable integrations). For Photos, **Include photo locations** is a separate opt-in.
-4. Deleting is a separate switch, off by default and only available with Allow changes: **Allow deleting lists** (Reminders), **Allow deleting contacts**, **Allow deleting notes and folders**, and **Allow deleting photos and albums** (Photos; deleted photos go to Recently Deleted for 30 days). Deleted reminder lists and contacts can't be recovered. Deleted notes stay in Notes' Recently Deleted for 30 days. Deleting an album keeps its photos.
+1. Turn on **Share … with assistants**. macOS asks for permission:
+   | Integration | Where it lives in System Settings › Privacy & Security |
+   |---|---|
+   | Calendar, Reminders, Contacts, Photos | The category of the same name |
+   | Apple Music | Media & Apple Music |
+   | Notes, Mail | Automation › MacBridgeMCP |
+   | Messages | Full Disk Access (grant it there; macOS has no prompt) |
+2. Check what to share: calendars, lists, contact accounts, Notes accounts or folders, mailboxes, albums (or the entire library), or iMessage conversations. Sharing a Notes or Mail account or folder also shares everything inside it. Lists, folders and albums that assistants create are shared automatically.
+3. Turn on **Allow changes** and **Allow deleting** if you want them.
 
-If a permission was denied, use **Open Privacy Settings…** on that tab, allow MacBridgeMCP, then toggle the integration off and on.
-
-For Messages, open **System Settings › Privacy & Security › Full Disk Access** and allow the installed **MacBridgeMCP.app**. If macOS offers folder-specific access, select `~/Library/Messages`. Reopen MacBridgeMCP and turn on **Messages** in its Settings. Use the **Shared** checkbox on **All Conversations** to share or clear the currently loaded conversations, or use the individual conversation checkboxes below it. While filtering, the **Matching Conversations** row applies to the matches. Use **Refresh** to load new conversations. Settings shows saved chat names and uses Contacts names for unnamed chats when macOS allows access to Contacts. The macOS grant can be broader than the conversation selection, which MacBridgeMCP checks on each call.
-
-Assistants can call `macbridge_status` at any time to see what's shared, the effective read/write access, and problems you can fix.
+Assistants can call `macbridge_status` to see what's shared and what needs fixing.
 
 ## Revoke access
 
@@ -196,29 +172,11 @@ Behavior worth knowing:
 - **Notes:** Pass `format: "markdown"` to `notes_create` or `notes_append` for formatted headings, lists, quotes, code, emphasis, and links. Plain text is the default. `notes_append` refuses, leaving the note unchanged, when the note contains attachments, tables, lists or checklists, or other formatting that Notes' scripting interface can't round-trip. Locked notes are reported as `locked`.
 - **Mail:** bodies are fetched only by `mail_get_message`, which re-checks the message's current mailbox and restores its read/unread state.
 
-## iMessage history
-
-Messages reads the local history available on this Mac, including iMessages synced by Messages in iCloud. Settings and the conversation list show the most recent readable iMessage date for each conversation and sort by that date. Search requires one shared conversation and can filter by text, date range, or direction. Search returns references and metadata. Use `messages_get` to read one message's plain-text body. The tools cover iMessage text, including supported archived text. SMS, MMS, RCS, attachments, reactions, and message changes are outside this integration's scope. The private database format can vary across macOS versions, and unsupported message bodies are reported as unavailable.
-
-## Photo analysis
-
-`photos_analyze` and `photos_find_similar` run Apple's Vision framework on the Mac, live, when an assistant calls them. Nothing is analyzed in the background and nothing is cached.
-
-- **`photos_analyze`** runs the Vision requests the assistant chooses over specific photos or a whole album or date range: quality (score from -1 to 1, plus a utility flag for receipts, documents, and screenshots; macOS 15 and later), labels, faces, text, barcodes, saliency, horizon, animals, humans, and document detection. Analysis always runs at full resolution on the photo as it appears in Photos (including edits), with accurate text recognition. It can set text languages and label confidence, and filter or sort results so the output stays small.
-- **`photos_find_similar`** fingerprints photos with Vision and groups near-duplicates. The assistant sets the distance threshold (default 0.4), and, for an album or date range, the time window: photos taken within 5 to 30 seconds of each other, in 5-second steps (default 10). Specific photo IDs are compared as every pair. Each group lists its photos in time order with their quality and face scores, favorite status, and size; the assistant decides which to keep.
-
-Large scopes take minutes; for example, comparing a 9,700-photo library took several minutes. Calls report progress and have no MacBridge timeout, so they finish as long as the client waits. Claude Code and Claude Desktop wait. Codex cuts MCP calls off after `tool_timeout_sec`, so raise it in `~/.codex/config.toml`:
-
-```toml
-[mcp_servers.macbridge]
-tool_timeout_sec = 3600
-```
-
-A typical cleanup: `photos_find_similar` → look at each group with `photos_get` (`include_image`) → collect rejects in an album with `photos_add_to_album` → review them in Photos → `photos_delete`, which macOS asks you to confirm.
+See [docs/TOOLS.md](docs/TOOLS.md) for every tool's description and [docs/tools.json](docs/tools.json) for the schemas.
 
 ## Troubleshooting
 
-- **"MacBridgeMCP is not running and could not be started":** open the app from Applications and allow it under Login Items.
-- **Tools missing in the assistant:** the integration is off, nothing is selected, or writes aren't allowed. Ask the assistant to run `macbridge_status`.
-- **Notes or Mail errors about Automation:** System Settings › Privacy & Security › Automation › MacBridgeMCP. Make sure Notes or Mail is checked.
-- **Unsigned builds** (for example with `CODE_SIGNING_ALLOWED=NO`) refuse all connections by design, because the peer can't be verified.
+- **Tools are missing:** the integration is off, nothing is selected, or changes aren't allowed. Ask the assistant to call `macbridge_status`.
+- **The assistant can't reach MacBridgeMCP:** open the app from Applications and allow it under Login Items.
+- **Notes or Mail permission errors:** System Settings › Privacy & Security › Automation › MacBridgeMCP.
+- **Unsigned builds** refuse all connections by design, because the peer can't be verified.

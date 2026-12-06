@@ -61,6 +61,11 @@ struct AppleMusicAPITests {
         #expect(try await stub.api.canEditPlaylist(id: "p.empty"))
     }
 
+    @Test func readsCatalogPlaylistTracks() async throws {
+        let stub = MusicTransportStub(["GET /v1/catalog/us/playlists/pl.u-1/tracks": (200, #"{"data":[\#(Self.song)]}"#)])
+        #expect(try await stub.api.playlistTracks(playlistID: "pl.u-1")?.map(\.id) == ["1440"])
+    }
+
     @Test func addsCatalogAndLibraryTracks() async throws {
         let stub = MusicTransportStub(["POST /v1/me/library/playlists/p.1/tracks": (204, "")])
         try await stub.api.addTracks(["1440", "i.abc"], toPlaylist: "p.1")

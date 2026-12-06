@@ -1,35 +1,29 @@
 # Contributing to MacBridgeMCP
 
-Thank you for contributing! MacBridgeMCP handles sensitive personal macOS data, so reliability, Swift 6 concurrency safety, and isolated testing are mandatory for every change.
+MacBridgeMCP handles personal data, so changes need tests, and tests must never touch real data.
 
-## Requirements
+## Layout
 
-- macOS 14.0+ (Sonoma or newer)
-- Xcode with Swift 6 support
+- `Packages/MacBridgeKit`: everything testable.
+  - `MacBridgeCore`: the tool model, grants, idempotency, paging and dates.
+  - `MacBridgeIntegrations`: every tool, written against backend protocols. No Apple data frameworks.
+  - `MacBridgeLive`: the real backends (EventKit, Contacts, MusicKit with the Apple Music API, PhotoKit and Vision, Apple Events, SQLite).
+  - `MacBridgeIPC`, `MCPStdio` and `MacBridgeHelperKit`: XPC, the MCP stdio server, and the helper's logic.
+- `MacBridgeMCP/`: the SwiftUI app shell (menu bar, Settings, launch agent, tool host).
+- `macbridge-mcp/main.swift`: the helper executable.
 
-## Architecture & Testing Rules
+## Rules
 
-- **Swift 6 strict concurrency** is enabled across all targets (`MacBridgeMCP`, `macbridge-mcp`, `MacBridgeMCPTests`). Do not suppress data races with unsynchronized `@unchecked Sendable` or `nonisolated(unsafe)`.
-- **Never touch real user data in tests:** Every integration provider (`CalendarProvider`, `RemindersProvider`, `ContactsProvider`, `MusicProvider`, `NotesProvider`, `MailProvider`, `PhotosProvider`, `MessagesProvider`) accepts a `Sendable` backend protocol (`CalendarBackend`, `RemindersBackend`, `ContactsBackend`, `MusicBackend`, `AppleScriptRunning`, `PhotosBackend`, or a temporary SQLite `MessagesStore`).
-- **Use `TestHarness.makeContext(...)`** for all tool tests — it injects an in-memory `GrantStore` (`defaults: nil`) and in-memory `IdempotencyStore` (`fileURL: nil`) so tests never mutate `UserDefaults` or `~/Library/Application Support/MacBridgeMCP`.
-- **Every bug fix or new tool must include Swift Testing (`@Test`) coverage**, including negative grant/isolation tests (verifying unshared calendars, lists, folders, mailboxes, albums, accounts, and conversations are rejected).
+- Swift 6 language mode with strict concurrency. `@unchecked Sendable` needs a comment saying what guarantees safety, such as a serial queue.
+- New tool behavior gets a test in `MacBridgeIntegrationsTests` against a fake backend. The tests include negative cases, so unshared calendars, lists, folders, mailboxes, albums, accounts and conversations are rejected, and a forged reference to one is too.
+- `MacBridgeLiveTests` only test pure helpers: SQL against generated fixtures, response parsing, script compilation, and Vision on generated images. Nothing may read or change the user's data.
+- Tool schemas must match their input `CodingKeys`. `CatalogTests` checks this.
+- After changing a tool, regenerate the docs with `UPDATE_DOCS=1 swift test --filter DocsTests`.
 
-## Running Tests Locally
-
-In Xcode: open `MacBridgeMCP.xcodeproj`, select the `MacBridgeMCP` scheme, and press **⌘U**.
-
-From the command line (no code signing required for unit tests):
+## Running
 
 ```bash
-xcodebuild -project MacBridgeMCP.xcodeproj \
-  -scheme MacBridgeMCP \
-  -destination 'platform=macOS' \
-  CODE_SIGNING_ALLOWED=NO \
-  CODE_SIGNING_REQUIRED=NO \
-  DEVELOPMENT_TEAM="" \
-  test
+cd Packages/MacBridgeKit && swift test
 ```
 
-## Debugging the App in Xcode
-
-When launched normally from Finder, `MacBridgeMCP.app` runs in Launcher mode (registers its `SMAppService` LaunchAgent, hands off via XPC, and exits). To run the service directly inside Xcode's debugger, pass `--service` or set `MACBRIDGE_RUN_SERVICE=1` in your Run scheme environment variables.
+To try the app, build and copy it to Applications as the README describes, then open it. Copies started by Xcode aren't started by launchd, so they hand off to the registered copy and quit. To debug the service, use **Debug › Attach to Process by PID or Name…** with "MacBridgeMCP", then make an assistant call a tool.

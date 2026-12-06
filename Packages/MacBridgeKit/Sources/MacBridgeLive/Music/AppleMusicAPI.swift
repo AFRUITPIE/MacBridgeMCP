@@ -54,13 +54,17 @@ struct AppleMusicAPI: Sendable {
     }
 
     func playlistTracks(playlistID: String) async throws -> [MusicItem]? {
-        var path: String? = "/v1/me/library/playlists/\(playlistID.urlPathSegment)/tracks?limit=100"
+        // Catalog playlists ("pl.…") live under the storefront; library ones under /me.
+        let base = Self.isLibraryID(playlistID)
+            ? "/v1/me/library/playlists/\(playlistID.urlPathSegment)"
+            : "/v1/catalog/\(try await storefront())/playlists/\(playlistID.urlPathSegment)"
+        var path: String? = "\(base)/tracks?limit=100"
         var tracks: [MusicItem] = []
         var first = true
         while let next = path, tracks.count < 10_000 {
             guard let page = try await getOptional(next, [:]) else {
                 // An empty playlist has no tracks resource; tell it apart from a missing playlist.
-                if first, try await getOptional("/v1/me/library/playlists/\(playlistID.urlPathSegment)", [:]) != nil { return [] }
+                if first, try await getOptional(base, [:]) != nil { return [] }
                 return first ? nil : tracks
             }
             tracks += (page["data"]?.arrayValue ?? []).compactMap(Self.item)
