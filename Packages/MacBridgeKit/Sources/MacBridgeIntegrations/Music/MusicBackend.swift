@@ -38,9 +38,9 @@ public enum MusicItemType: String, Sendable, Codable, CaseIterable {
     case song, album, artist, playlist
 
     /// The plural form used by `music_search`.
-    var plural: String { rawValue + "s" }
+    public var plural: String { rawValue + "s" }
 
-    init?(plural: String) {
+    public init?(plural: String) {
         guard plural.hasSuffix("s"), let type = MusicItemType(rawValue: String(plural.dropLast())) else { return nil }
         self = type
     }
