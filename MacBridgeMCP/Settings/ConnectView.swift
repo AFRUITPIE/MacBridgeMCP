@@ -41,20 +41,14 @@ struct ConnectView: View {
                 }
                 Text(client.hint).foregroundStyle(.secondary)
                 Text(configuration)
-                    .font(.system(.body, design: .monospaced))
+                    .font(.body.monospaced())
                     .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(8)
-                    .background(.quaternary, in: .rect(cornerRadius: 6))
-                HStack {
-                    Spacer()
-                    Button("Copy") {
-                        NSPasteboard.general.clearContents()
-                        NSPasteboard.general.setString(configuration, forType: .string)
-                    }
+                Button("Copy Configuration") {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(configuration, forType: .string)
                 }
             } footer: {
-                Text("Assistants start MacBridgeMCP's helper when they need it. They only see what you share on the Sharing tab.")
+                Text("Assistants start MacBridgeMCP's helper when they need it. They only see what you share in the other tabs.")
             }
 
             Section("Connected Now") {

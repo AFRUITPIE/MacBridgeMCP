@@ -15,57 +15,42 @@ struct MenuBarLabel: View {
     }
 }
 
-/// The menu bar window: what's connected and what's shared.
+/// The status item's menu: what's connected and what's shared.
 struct MenuBarContent: View {
     let model: AppModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if let problem = model.serviceProblem {
-                Label(problem, systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Section {
-                if model.sessions.isEmpty {
-                    Text("No assistants connected")
-                        .foregroundStyle(.secondary)
-                } else {
-                    ForEach(model.sessions) { session in
-                        Label(session.client.name, systemImage: "bubble.left.and.text.bubble.right")
-                    }
-                }
-            } header: {
-                Text("Connected").font(.headline)
-            }
-
+        if let problem = model.serviceProblem {
+            Text(problem)
             Divider()
+        }
 
-            Section {
-                let enabled = Integration.allCases.filter { model.grants[$0].enabled }
-                if enabled.isEmpty {
-                    Text("Nothing shared yet").foregroundStyle(.secondary)
-                } else {
-                    ForEach(enabled) { integration in
-                        Label(integration.displayName, systemImage: integration.symbolName)
-                    }
+        Section("Connected") {
+            if model.sessions.isEmpty {
+                Text("No Assistants Connected")
+            } else {
+                ForEach(model.sessions) { session in
+                    Text(session.client.name)
                 }
-            } header: {
-                Text("Shared").font(.headline)
-            }
-
-            Divider()
-
-            HStack {
-                SettingsLink { Text("Settings…") }
-                    .keyboardShortcut(",")
-                Spacer()
-                Button("Quit") { NSApp.terminate(nil) }
-                    .keyboardShortcut("q")
             }
         }
-        .padding()
-        .frame(width: 280)
+
+        Section("Shared") {
+            let enabled = Integration.allCases.filter { model.grants[$0].enabled }
+            if enabled.isEmpty {
+                Text("Nothing Shared")
+            } else {
+                ForEach(enabled) { integration in
+                    Label(integration.displayName, systemImage: integration.symbolName)
+                }
+            }
+        }
+
+        Divider()
+        SettingsLink { Text("Settings…") }
+            .keyboardShortcut(",")
+        Divider()
+        Button("Quit MacBridgeMCP") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
     }
 }

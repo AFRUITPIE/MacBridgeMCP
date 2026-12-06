@@ -7,26 +7,35 @@ import SwiftUI
 struct ResourcePicker: View {
     let model: AppModel
     let integration: Integration
+    let footer: String
     @State private var resources: [ShareableResource]?
     @State private var error: String?
 
     var body: some View {
         Group {
-            if let resources {
-                if resources.isEmpty {
-                    Text("Nothing to share.").foregroundStyle(.secondary)
-                } else {
-                    ForEach(groups(resources), id: \.0) { group, items in
-                        Text(group).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            if let resources, !resources.isEmpty {
+                let groups = groups(resources)
+                ForEach(groups, id: \.0) { group, items in
+                    Section {
                         ForEach(items) { resource in
                             row(resource, depth: depth(of: resource, in: resources))
                         }
+                    } header: {
+                        Text(group)
+                    } footer: {
+                        if group == groups.last?.0 { Text(footer) }
                     }
                 }
-            } else if let error {
-                Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
             } else {
-                ProgressView().controlSize(.small)
+                Section("Shared \(integration.resourceNoun.capitalized)") {
+                    if resources != nil {
+                        Text("Nothing to share.").foregroundStyle(.secondary)
+                    } else if let error {
+                        Label(error, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
             }
         }
         .task(id: model.grants[integration].enabled) { await load() }

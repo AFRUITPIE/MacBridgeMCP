@@ -12,7 +12,6 @@ struct MacBridgeApp: App {
         } label: {
             MenuBarLabel(model: model)
         }
-        .menuBarExtraStyle(.window)
 
         Settings {
             SettingsView(model: model)

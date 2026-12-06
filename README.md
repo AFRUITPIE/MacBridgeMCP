@@ -114,7 +114,7 @@ Don't use `~`, because clients don't expand it. Running `--print-config` from th
 
 ## Share data
 
-Open **Settings…** from the menu bar icon and choose an integration in the sidebar:
+Open **Settings…** from the menu bar icon and choose an integration's tab:
 
 1. Turn on **Share … with assistants**. macOS asks for permission:
    | Integration | Where it lives in System Settings › Privacy & Security |

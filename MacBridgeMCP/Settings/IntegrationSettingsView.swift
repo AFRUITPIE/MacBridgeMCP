@@ -24,19 +24,12 @@ struct IntegrationSettingsView: View {
 
             if grant.enabled {
                 if integration.usesResourceSelection {
-                    Section {
-                        ResourcePicker(model: model, integration: integration)
-                    } header: {
-                        Text("Shared \(integration.resourceNoun.capitalized)")
-                    } footer: {
-                        Text(selectionFooter)
-                    }
+                    ResourcePicker(model: model, integration: integration, footer: selectionFooter)
                 }
                 accessSection
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(integration.displayName)
     }
 
     @ViewBuilder private var accessSection: some View {
