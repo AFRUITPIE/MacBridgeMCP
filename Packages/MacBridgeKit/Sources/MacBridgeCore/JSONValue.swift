@@ -55,6 +55,11 @@ extension JSONValue {
         objectValue?[key]
     }
 
+    public subscript(index: Int) -> JSONValue? {
+        guard let array = arrayValue, array.indices.contains(index) else { return nil }
+        return array[index]
+    }
+
     /// An object with `null` members removed, keeping payloads small.
     public static func compact(_ members: [String: JSONValue]) -> JSONValue {
         .object(members.filter { !$0.value.isNull })
