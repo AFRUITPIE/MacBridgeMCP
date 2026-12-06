@@ -13,13 +13,13 @@ struct SettingsView: View {
         // Every column always shows and there's no toggle, so the sidebar can't collapse.
         NavigationSplitView(columnVisibility: .constant(.all)) {
             List(selection: Binding($pane)) {
-                Section {
+                Section("Sharing") {
                     ForEach(Integration.allCases) { integration in
                         Label(integration.displayName, systemImage: integration.symbolName)
                             .tag(integration.rawValue)
                     }
                 }
-                Section {
+                Section("Assistants") {
                     Label("Connect", systemImage: "link")
                         .tag("connect")
                 }
