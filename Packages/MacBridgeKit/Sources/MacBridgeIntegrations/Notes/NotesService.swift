@@ -26,7 +26,6 @@ public struct NotesService: IntegrationService {
             for folder in folders {
                 resources.append(ShareableResource(
                     id: NotesTree.folderKey(folder.id), title: folder.name, group: account.name,
-                    detail: tree.path(folder.id),
                     parentID: folder.parentID.map(NotesTree.folderKey) ?? NotesTree.accountKey(account.id)
                 ))
             }

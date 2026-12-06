@@ -26,7 +26,7 @@ public struct MailService: IntegrationService {
             resources.append(ShareableResource(id: MailMailbox.accountKey(account.id), title: String(localized: "All mailboxes in \(account.name)"), group: account.name))
             for mailbox in mailboxes where mailbox.accountID == account.id {
                 let parent = mailbox.path.count > 1 ? MailMailbox.key(accountID: account.id, path: mailbox.path.dropLast()) : MailMailbox.accountKey(account.id)
-                resources.append(ShareableResource(id: mailbox.key, title: mailbox.path.last ?? "", group: account.name, detail: mailbox.display, parentID: parent))
+                resources.append(ShareableResource(id: mailbox.key, title: mailbox.path.last ?? "", group: account.name, parentID: parent))
             }
         }
         return resources

@@ -4,7 +4,7 @@ import MacBridgeLive
 import SwiftUI
 
 /// Checkboxes for the calendars, lists, folders, mailboxes, albums or conversations to share.
-/// Each account is a section; folders and mailboxes nest in an outline.
+/// Each account is a section; folders and mailboxes are indented under their parent.
 struct ResourcePicker: View {
     @Bindable var model: AppModel
     let integration: Integration
@@ -18,8 +18,8 @@ struct ResourcePicker: View {
             if let groups, !groups.isEmpty {
                 ForEach(groups) { group in
                     Section {
-                        OutlineGroup(group.nodes, children: \.children) { node in
-                            row(node.resource)
+                        ForEach(group.rows) { row in
+                            self.row(row)
                         }
                     } header: {
                         Text(group.name)
@@ -43,13 +43,18 @@ struct ResourcePicker: View {
         .task(id: model.permissions[integration]) { await load() }
     }
 
-    private func row(_ resource: ShareableResource) -> some View {
-        Toggle(isOn: $model.grants[integration].selected[contains: resource.id]) {
-            Text(resource.title)
-            if let subtitle = subtitle(resource) { Text(subtitle) }
+    private func row(_ row: ResourceGroup.Row) -> some View {
+        let selected = model.grants[integration].selected
+        // Sharing a folder shares everything inside it, so its subfolders show as checked.
+        let coveredByParent = row.ancestors.contains { selected.contains($0) }
+        return Toggle(isOn: coveredByParent ? .constant(true) : $model.grants[integration].selected[contains: row.resource.id]) {
+            Text(row.resource.title)
+            if let subtitle = subtitle(row.resource) { Text(subtitle) }
         }
         // The HIG prefers checkboxes for choosing items from a list.
         .toggleStyle(.checkbox)
+        .disabled(coveredByParent)
+        .padding(.leading, CGFloat(row.ancestors.count) * 20)
     }
 
     private func subtitle(_ resource: ShareableResource) -> String? {
@@ -71,37 +76,41 @@ struct ResourcePicker: View {
     }
 }
 
-/// Resources under one account, as a tree.
+/// Resources under one account, in outline order.
 struct ResourceGroup: Identifiable {
-    struct Node: Identifiable {
+    struct Row: Identifiable {
         var resource: ShareableResource
-        var children: [Node]?
+        /// Parent IDs, nearest first.
+        var ancestors: [String]
         var id: String { resource.id }
     }
 
     var name: String
-    var nodes: [Node]
+    var rows: [Row]
     var id: String { name }
 
     static func build(_ resources: [ShareableResource]) -> [ResourceGroup] {
         let ids = Set(resources.map(\.id))
-        var childrenByParent: [String: [ShareableResource]] = [:]
+        var children: [String: [ShareableResource]] = [:]
         for resource in resources {
             if let parent = resource.parentID, ids.contains(parent) {
-                childrenByParent[parent, default: []].append(resource)
+                children[parent, default: []].append(resource)
             }
         }
-        func node(_ resource: ShareableResource, depth: Int) -> Node {
-            let children = depth < 10 ? childrenByParent[resource.id]?.map { node($0, depth: depth + 1) } : nil
-            return Node(resource: resource, children: children)
-        }
         var order: [String] = []
-        var roots: [String: [Node]] = [:]
-        for resource in resources where resource.parentID.map({ !ids.contains($0) }) ?? true {
-            if roots[resource.group] == nil { order.append(resource.group) }
-            roots[resource.group, default: []].append(node(resource, depth: 0))
+        var rowsByGroup: [String: [Row]] = [:]
+        func visit(_ resource: ShareableResource, ancestors: [String]) {
+            rowsByGroup[resource.group, default: []].append(Row(resource: resource, ancestors: ancestors))
+            guard ancestors.count < 10 else { return }
+            for child in children[resource.id] ?? [] {
+                visit(child, ancestors: [resource.id] + ancestors)
+            }
         }
-        return order.map { ResourceGroup(name: $0, nodes: roots[$0] ?? []) }
+        for resource in resources where resource.parentID.map({ !ids.contains($0) }) ?? true {
+            if rowsByGroup[resource.group] == nil { order.append(resource.group) }
+            visit(resource, ancestors: [])
+        }
+        return order.map { ResourceGroup(name: $0, rows: rowsByGroup[$0] ?? []) }
     }
 }
 
