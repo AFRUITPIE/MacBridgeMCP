@@ -24,10 +24,12 @@ public struct PhotosService: IntegrationService {
 
     public func resources() async throws -> [ShareableResource] {
         let albums = try await backend.albums()
-        return [ShareableResource(id: Self.libraryKey, title: String(localized: "Entire Photo Library"), group: String(localized: "Library"))]
+        // Albums sit inside the library, so sharing the library covers them all.
+        return [ShareableResource(id: Self.libraryKey, title: String(localized: "Entire Photo Library"), group: "")]
             + albums.map {
-                ShareableResource(id: Self.albumKey($0.id), title: $0.title, group: String(localized: "Albums"),
-                                  detail: $0.assetCount.map { String(localized: "\($0) items") }, isReadOnly: !$0.isEditable)
+                ShareableResource(id: Self.albumKey($0.id), title: $0.title, group: "",
+                                  detail: $0.assetCount.map { String(localized: "\($0) items") },
+                                  parentID: Self.libraryKey, isReadOnly: !$0.isEditable)
             }
     }
 

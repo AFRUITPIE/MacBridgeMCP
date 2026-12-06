@@ -25,10 +25,13 @@ public protocol NotesBackend: Sendable {
 public struct NotesAccount: Sendable, Equatable, Identifiable {
     public var id: String
     public var name: String
+    /// Where Notes puts new notes when no folder is chosen. Settings lists it first, as Notes does.
+    public var defaultFolderID: String?
 
-    public init(id: String, name: String) {
+    public init(id: String, name: String, defaultFolderID: String? = nil) {
         self.id = id
         self.name = name
+        self.defaultFolderID = defaultFolderID
     }
 }
 
@@ -118,6 +121,14 @@ struct NotesTree: Sendable {
 
     func sharedFolderIDs(_ selected: Set<String>) -> Set<String> {
         Set(folders.keys.filter { isShared($0, selected) })
+    }
+
+    /// The top-level folder that contains this one (or the folder itself).
+    func root(_ folderID: String) -> String {
+        var current = folderID
+        var seen: Set<String> = [folderID]
+        while let parent = folders[current]?.parentID, seen.insert(parent).inserted { current = parent }
+        return current
     }
 
     /// The folder and every folder inside it.

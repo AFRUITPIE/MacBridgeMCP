@@ -54,13 +54,13 @@ public struct LiveNotesBackend: NotesBackend {
 
 /// Decodes script results. Internal for tests.
 enum NotesParsing {
-    /// `{{accountID, name, {{folderID, name, parentID, isTrash}, …}}, …}`
+    /// `{{accountID, name, {{folderID, name, parentID, isTrash}, …}, defaultFolderID}, …}`
     static func tree(_ result: NSAppleEventDescriptor) -> (accounts: [NotesAccount], folders: [NotesFolder]) {
         var accounts: [NotesAccount] = []
         var folders: [NotesFolder] = []
         for account in result.elements {
             guard let id = account[0]?.string, let name = account[1]?.string else { continue }
-            accounts.append(NotesAccount(id: id, name: name))
+            accounts.append(NotesAccount(id: id, name: name, defaultFolderID: account[3]?.string?.nonEmptyValue))
             for folder in account[2]?.elements ?? [] {
                 guard let folderID = folder[0]?.string, let folderName = folder[1]?.string, folder[3]?.bool != true else { continue }
                 folders.append(NotesFolder(id: folderID, name: folderName, accountID: id, parentID: folder[2]?.string?.nonEmptyValue))
@@ -99,11 +99,15 @@ on list_tree()
 				-- Recently Deleted is the account's default trash; its name is localized.
 				set trashId to id of (first folder of a whose name is "Recently Deleted")
 			end try
+			set defaultId to ""
+			try
+				set defaultId to id of default folder of a
+			end try
 			set fl to {}
 			repeat with f in folders of a
 				set fl to fl & my walk(f, "", trashId)
 			end repeat
-			set end of out to {id of a, name of a, fl}
+			set end of out to {id of a, name of a, fl, defaultId}
 		end repeat
 		return out
 	end tell

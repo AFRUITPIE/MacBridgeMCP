@@ -179,4 +179,17 @@ struct NotesTests {
         backend.state.withLock { $0.permission = .denied }
         #expect(await harness.errorCode("notes_list_folders") == "permission_denied")
     }
+
+    @Test func settingsListTheDefaultFolderFirst() async throws {
+        let accounts = [NotesAccount(id: "icloud", name: "iCloud", defaultFolderID: "f-notes")]
+        let folders = [
+            NotesFolder(id: "f-archive", name: "Archive", accountID: "icloud"),
+            NotesFolder(id: "f-notes", name: "Notes", accountID: "icloud"),
+            NotesFolder(id: "f-ideas", name: "Ideas", accountID: "icloud", parentID: "f-notes"),
+            NotesFolder(id: "f-work", name: "Work", accountID: "icloud"),
+        ]
+        let service = NotesService(backend: FakeNotesBackend(accounts: accounts, folders: folders, notes: []))
+        let titles = try await service.resources().map(\.title)
+        #expect(titles == ["All Folders", "Notes", "Ideas", "Archive", "Work"])
+    }
 }

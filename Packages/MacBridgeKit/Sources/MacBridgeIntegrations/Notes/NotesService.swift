@@ -21,8 +21,13 @@ public struct NotesService: IntegrationService {
         var resources: [ShareableResource] = []
         for account in tree.accounts.values.sorted(by: { $0.name.localizedStandardCompare($1.name) == .orderedAscending }) {
             resources.append(ShareableResource(id: NotesTree.accountKey(account.id), title: String(localized: "All Folders"), group: account.name))
+            // The default folder comes first, as in Notes; the rest are alphabetical.
             let folders = tree.folders.values.filter { $0.accountID == account.id }
-                .sorted { tree.path($0.id).localizedStandardCompare(tree.path($1.id)) == .orderedAscending }
+                .sorted { a, b in
+                    let (aDefault, bDefault) = (tree.root(a.id) == account.defaultFolderID, tree.root(b.id) == account.defaultFolderID)
+                    if aDefault != bDefault { return aDefault }
+                    return tree.path(a.id).localizedStandardCompare(tree.path(b.id)) == .orderedAscending
+                }
             for folder in folders {
                 resources.append(ShareableResource(
                     id: NotesTree.folderKey(folder.id), title: folder.name, group: account.name,

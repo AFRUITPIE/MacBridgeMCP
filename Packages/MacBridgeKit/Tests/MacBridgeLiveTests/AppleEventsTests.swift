@@ -41,10 +41,10 @@ struct AppleEventsTests {
                 .list([.text("f1"), .text("Notes"), .text(""), .flag(false)]),
                 .list([.text("f2"), .text("Work"), .text("f1"), .flag(false)]),
                 .list([.text("trash"), .text("Recently Deleted"), .text(""), .flag(true)]),
-            ])]),
+            ]), .text("f1")]),
         ])
         let parsed = NotesParsing.tree(tree)
-        #expect(parsed.accounts == [NotesAccount(id: "acc1", name: "iCloud")])
+        #expect(parsed.accounts == [NotesAccount(id: "acc1", name: "iCloud", defaultFolderID: "f1")])
         #expect(parsed.folders == [
             NotesFolder(id: "f1", name: "Notes", accountID: "acc1"),
             NotesFolder(id: "f2", name: "Work", accountID: "acc1", parentID: "f1"),
