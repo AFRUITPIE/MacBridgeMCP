@@ -23,10 +23,10 @@ struct IntegrationSettingsView: View {
             }
 
             if grant.enabled {
+                accessSection
                 if integration.usesResourceSelection {
                     ResourcePicker(model: model, integration: integration, title: sharedTitle, footer: selectionFooter)
                 }
-                accessSection
             }
         }
         .formStyle(.grouped)

@@ -27,6 +27,7 @@ struct SettingsView: View {
             .frame(width: 200)
 
             Divider()
+                .ignoresSafeArea()
 
             Group {
                 if let integration = Integration(rawValue: pane) {
@@ -42,6 +43,10 @@ struct SettingsView: View {
         }
         .frame(width: 760)
         .frame(minHeight: 520)
+        // The sidebar shows which pane is open, so the title bar needs no title or
+        // background (Apple's Destination Video sample does the same).
+        .toolbar(removing: .title)
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .task { await model.refreshPermissions() }
     }
 }
