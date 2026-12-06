@@ -39,16 +39,20 @@ struct ConnectView: View {
                 Picker("Assistant", selection: $client) {
                     ForEach(Client.allCases) { Text($0.title).tag($0) }
                 }
-                Text(client.hint).foregroundStyle(.secondary)
+            }
+
+            Section {
                 Text(configuration)
-                    .font(.body.monospaced())
+                    .monospaced()
                     .textSelection(.enabled)
                 Button("Copy Configuration") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(configuration, forType: .string)
                 }
+            } header: {
+                Text(client.hint)
             } footer: {
-                Text("Assistants start MacBridgeMCP's helper when they need it. They only see what you share in the other tabs.")
+                Text("Assistants start MacBridgeMCP's helper when they need it. They only see what you share.")
             }
 
             Section("Connected Now") {

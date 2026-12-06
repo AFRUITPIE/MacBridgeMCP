@@ -28,6 +28,12 @@ public struct IntegrationGrant: Codable, Equatable, Sendable {
         self.options = options
     }
 
+    /// Photos: whether results include where photos were taken.
+    public var includesLocation: Bool {
+        get { options.contains(.includeLocation) }
+        set { if newValue { options.insert(.includeLocation) } else { options.remove(.includeLocation) } }
+    }
+
     public var canRead: Bool { enabled }
     public var canWrite: Bool { enabled && writesEnabled }
     public var canDelete: Bool { canWrite && deletionsEnabled }

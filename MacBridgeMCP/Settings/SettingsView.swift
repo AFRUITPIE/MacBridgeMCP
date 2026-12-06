@@ -1,22 +1,31 @@
 import MacBridgeCore
 import SwiftUI
 
-/// The standard Settings window: one toolbar tab per integration, then Connect.
+/// Settings: a sidebar with one pane per integration, then Connect.
 struct SettingsView: View {
     let model: AppModel
+    /// The HIG asks Settings to reopen on the pane the user last viewed.
+    @AppStorage("settingsPane") private var pane = Integration.calendar.rawValue
 
     var body: some View {
-        TabView {
-            ForEach(Integration.allCases) { integration in
-                Tab(integration.displayName, systemImage: integration.symbolName) {
-                    IntegrationSettingsView(model: model, integration: integration)
+        TabView(selection: $pane) {
+            TabSection("Sharing") {
+                ForEach(Integration.allCases) { integration in
+                    Tab(integration.displayName, systemImage: integration.symbolName, value: integration.rawValue) {
+                        IntegrationSettingsView(model: model, integration: integration)
+                            .navigationTitle(integration.displayName)
+                    }
                 }
             }
-            Tab("Connect", systemImage: "link") {
-                ConnectView(model: model)
+            TabSection("Assistants") {
+                Tab("Connect", systemImage: "link", value: "connect") {
+                    ConnectView(model: model)
+                        .navigationTitle("Connect")
+                }
             }
         }
-        .frame(width: 640, height: 560)
+        .tabViewStyle(.sidebarAdaptable)
+        .frame(minWidth: 760, maxWidth: 760, minHeight: 520)
         .task { await model.refreshPermissions() }
     }
 }

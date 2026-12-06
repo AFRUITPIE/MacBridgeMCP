@@ -13,7 +13,15 @@ import os
 final class AppModel {
     static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 
-    private(set) var grants: Grants
+    private var storedGrants: Grants
+    /// What the user shares. Setting it goes through `GrantStore`, which enforces invariants.
+    var grants: Grants {
+        get { storedGrants }
+        set {
+            grantStore.update { $0 = newValue }
+            storedGrants = grantStore.grants
+        }
+    }
     private(set) var sessions: [IPCSessionInfo] = []
     private(set) var permissions: [Integration: PermissionState] = [:]
     private(set) var serviceProblem: String?
@@ -28,7 +36,7 @@ final class AppModel {
 
     init() {
         grantStore = GrantStore(persistence: UserDefaultsGrantPersistence(defaults: .standard))
-        grants = grantStore.grants
+        storedGrants = grantStore.grants
         start()
     }
 
@@ -68,7 +76,7 @@ final class AppModel {
         })
         tasks.append(Task { [weak self, grantStore] in
             for await grants in grantStore.changes() {
-                self?.grants = grants
+                self?.storedGrants = grants
                 server.broadcastToolsChanged()
             }
         })
@@ -91,15 +99,9 @@ final class AppModel {
         serviceProblem = message
     }
 
-    func update(_ integration: Integration, _ change: (inout IntegrationGrant) -> Void) {
-        grantStore.update(integration, change)
-        grants = grantStore.grants
-    }
-
-    /// Turns an integration on or off, asking macOS for permission the first time.
-    func setEnabled(_ integration: Integration, _ enabled: Bool) async {
-        update(integration) { $0.enabled = enabled }
-        guard enabled, let service = live.service(for: integration) else { return }
+    /// Asks macOS for permission the first time an integration is turned on.
+    func requestPermission(_ integration: Integration) async {
+        guard let service = live.service(for: integration) else { return }
         permissions[integration] = await service.requestPermission()
     }
 

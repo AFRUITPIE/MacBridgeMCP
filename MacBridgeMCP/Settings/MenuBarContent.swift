@@ -11,6 +11,7 @@ struct MenuBarLabel: View {
     var body: some View {
         Image(systemName: model.serviceProblem == nil ? "point.3.connected.trianglepath.dotted" : "exclamationmark.triangle")
             .accessibilityLabel("MacBridgeMCP")
+            .accessibilityValue(model.serviceProblem ?? "")
             .onChange(of: model.settingsRequests) { openSettings() }
     }
 }
@@ -47,7 +48,8 @@ struct MenuBarContent: View {
         }
 
         Divider()
-        SettingsLink { Text("Settings…") }
+        // SettingsLink doesn't activate an agent app, so Settings could open behind other windows.
+        Button("Settings…") { model.requestSettings() }
             .keyboardShortcut(",")
         Divider()
         Button("Quit MacBridgeMCP") { NSApp.terminate(nil) }
