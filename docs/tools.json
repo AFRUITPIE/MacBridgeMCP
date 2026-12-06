@@ -1,0 +1,2842 @@
+[
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create event"
+    },
+    "description" : "Creates an event in a shared, writable calendar. Supports all-day events, time zones, alerts and simple recurrence. Pass idempotency_key so a retry can't create a duplicate.",
+    "inputSchema" : {
+      "properties" : {
+        "alerts_minutes_before" : {
+          "description" : "Alerts, in minutes before the start (0 to 40320, which is four weeks).",
+          "items" : {
+            "maximum" : 40320,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "maxItems" : 5,
+          "type" : "array"
+        },
+        "all_day" : {
+          "description" : "Create an all-day event (default false).",
+          "type" : "boolean"
+        },
+        "calendar_id" : {
+          "description" : "A writable calendar from calendar_list_calendars. Optional when exactly one shared calendar accepts changes.",
+          "type" : "string"
+        },
+        "end" : {
+          "description" : "End date-time. Required unless all_day; for all-day events, the last day (inclusive, default the start day).",
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "location" : {
+          "description" : "Location text.",
+          "maxLength" : 1000,
+          "type" : "string"
+        },
+        "notes" : {
+          "description" : "Notes.",
+          "maxLength" : 20000,
+          "type" : "string"
+        },
+        "recurrence" : {
+          "description" : "Repeat rule.",
+          "properties" : {
+            "count" : {
+              "description" : "Stop after this many occurrences. Don't combine with until.",
+              "maximum" : 999,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "frequency" : {
+              "description" : "How often it repeats.",
+              "enum" : [
+                "daily",
+                "weekly",
+                "monthly",
+                "yearly"
+              ],
+              "type" : "string"
+            },
+            "interval" : {
+              "description" : "Repeat every N periods (default 1).",
+              "maximum" : 999,
+              "minimum" : 1,
+              "type" : "integer"
+            },
+            "until" : {
+              "description" : "Last date an occurrence may start on (YYYY-MM-DD). Don't combine with count.",
+              "type" : "string"
+            }
+          },
+          "required" : [
+            "frequency"
+          ],
+          "type" : "object"
+        },
+        "start" : {
+          "description" : "Start date-time (2026-12-01T09:00, or with an offset). For all-day events, a date.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "Event title.",
+          "maxLength" : 1000,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "url" : {
+          "description" : "A URL to attach, such as a video call link.",
+          "maxLength" : 2000,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "start",
+        "title"
+      ],
+      "type" : "object"
+    },
+    "name" : "calendar_create_event",
+    "title" : "Create event"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete event"
+    },
+    "description" : "Deletes an event. For recurring events, “scope” is required: this_occurrence, this_and_future, or all_occurrences. Confirm with the user before deleting.",
+    "inputSchema" : {
+      "properties" : {
+        "event_id" : {
+          "description" : "The event_id from calendar_search_events. For recurring events, prefer occurrence_id.",
+          "type" : "string"
+        },
+        "occurrence_id" : {
+          "description" : "The occurrence_id from calendar_search_events. Identifies one occurrence of a recurring event.",
+          "type" : "string"
+        },
+        "scope" : {
+          "description" : "Required for recurring events: which occurrences to change.",
+          "enum" : [
+            "this_occurrence",
+            "this_and_future",
+            "all_occurrences"
+          ],
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "calendar_delete_event",
+    "title" : "Delete event"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Find free time"
+    },
+    "description" : "Finds free slots across shared calendars within working hours. Event titles are never returned. Events marked free, canceled or declined don't block time.",
+    "inputSchema" : {
+      "properties" : {
+        "all_day_events_block" : {
+          "description" : "Whether busy all-day events block the whole day (default false).",
+          "type" : "boolean"
+        },
+        "calendar_ids" : {
+          "description" : "Only these shared calendars (IDs from calendar_list_calendars). Defaults to all shared calendars.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 100,
+          "type" : "array"
+        },
+        "duration_minutes" : {
+          "description" : "Minimum slot length in minutes.",
+          "maximum" : 1440,
+          "minimum" : 5,
+          "type" : "integer"
+        },
+        "end" : {
+          "description" : "Range end, exclusive. A date includes that whole day. At most 62 days after start.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum slots to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "start" : {
+          "description" : "Range start: a date or date-time.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        },
+        "working_days" : {
+          "description" : "Days to search (default mon–fri).",
+          "items" : {
+            "enum" : [
+              "mon",
+              "tue",
+              "wed",
+              "thu",
+              "fri",
+              "sat",
+              "sun"
+            ],
+            "type" : "string"
+          },
+          "maxItems" : 7,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "working_hours_end" : {
+          "description" : "Latest time of day, HH:mm, up to 24:00 (default 17:00).",
+          "type" : "string"
+        },
+        "working_hours_start" : {
+          "description" : "Earliest time of day, HH:mm (default 09:00).",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "duration_minutes",
+        "end",
+        "start"
+      ],
+      "type" : "object"
+    },
+    "name" : "calendar_find_free_time",
+    "title" : "Find free time"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get event"
+    },
+    "description" : "Returns full details of one event occurrence: notes, attendees, recurrence and alerts. Pass occurrence_id or event_id.",
+    "inputSchema" : {
+      "properties" : {
+        "event_id" : {
+          "description" : "The event_id from calendar_search_events. For recurring events, prefer occurrence_id.",
+          "type" : "string"
+        },
+        "occurrence_id" : {
+          "description" : "The occurrence_id from calendar_search_events. Identifies one occurrence of a recurring event.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "calendar_get_event",
+    "title" : "Get event"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List calendars"
+    },
+    "description" : "Lists the calendars the user shared, with account names to tell apart calendars with the same name and whether each accepts changes.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "calendar_list_calendars",
+    "title" : "List calendars"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search events"
+    },
+    "description" : "Finds event occurrences in shared calendars within a date range (at most 366 days). Recurring events appear once per occurrence. Returns compact results; use calendar_get_event for notes, attendees and alerts.",
+    "inputSchema" : {
+      "properties" : {
+        "calendar_ids" : {
+          "description" : "Only these shared calendars (IDs from calendar_list_calendars). Defaults to all shared calendars.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 100,
+          "type" : "array"
+        },
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "end" : {
+          "description" : "Range end, exclusive. A date includes that whole day. At most 366 days after start.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "query" : {
+          "description" : "Only events whose title, location or notes contain this text.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "start" : {
+          "description" : "Range start: a date (2026-12-01) or date-time (2026-12-01T09:00 or with an offset).",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "end",
+        "start"
+      ],
+      "type" : "object"
+    },
+    "name" : "calendar_search_events",
+    "title" : "Search events"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Update event"
+    },
+    "description" : "Changes fields of an event. For recurring events, “scope” is required. Moving to another calendar requires both calendars to be shared and writable. Pass null to clear location, notes or url.",
+    "inputSchema" : {
+      "properties" : {
+        "alerts_minutes_before" : {
+          "description" : "Replaces all alerts; [] or null removes them.",
+          "items" : {
+            "maximum" : 40320,
+            "minimum" : 0,
+            "type" : "integer"
+          },
+          "maxItems" : 5,
+          "type" : "array"
+        },
+        "all_day" : {
+          "description" : "Make the event all-day (true) or timed (false; pass start and end).",
+          "type" : "boolean"
+        },
+        "calendar_id" : {
+          "description" : "Move to this shared, writable calendar. Not possible for a single occurrence.",
+          "type" : "string"
+        },
+        "end" : {
+          "description" : "New end. For all-day events, the last day (inclusive).",
+          "type" : "string"
+        },
+        "event_id" : {
+          "description" : "The event_id from calendar_search_events. For recurring events, prefer occurrence_id.",
+          "type" : "string"
+        },
+        "location" : {
+          "description" : "New location; null clears it.",
+          "maxLength" : 1000,
+          "type" : "string"
+        },
+        "notes" : {
+          "description" : "New notes; null clears them. Replaces the existing notes.",
+          "maxLength" : 20000,
+          "type" : "string"
+        },
+        "occurrence_id" : {
+          "description" : "The occurrence_id from calendar_search_events. Identifies one occurrence of a recurring event.",
+          "type" : "string"
+        },
+        "scope" : {
+          "description" : "Required for recurring events: which occurrences to change.",
+          "enum" : [
+            "this_occurrence",
+            "this_and_future",
+            "all_occurrences"
+          ],
+          "type" : "string"
+        },
+        "start" : {
+          "description" : "New start. If end is omitted, the event keeps its length.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "New title.",
+          "maxLength" : 1000,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "url" : {
+          "description" : "New URL; null clears it.",
+          "maxLength" : 2000,
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "calendar_update_event",
+    "title" : "Update event"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create contact"
+    },
+    "description" : "Creates a contact in a shared account. Pass idempotency_key so a retry can't create a duplicate.",
+    "inputSchema" : {
+      "properties" : {
+        "account_id" : {
+          "description" : "A shared, writable account. Optional when only one is shared.",
+          "type" : "string"
+        },
+        "birthday" : {
+          "description" : "YYYY-MM-DD, or --MM-DD without a year.",
+          "type" : "string"
+        },
+        "department" : {
+          "description" : "Department.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "emails" : {
+          "description" : "Email addresses.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "family_name" : {
+          "description" : "Last name.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "given_name" : {
+          "description" : "First name.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "job_title" : {
+          "description" : "Job title.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "middle_name" : {
+          "description" : "Middle name.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "name_prefix" : {
+          "description" : "Prefix, such as Dr.",
+          "maxLength" : 100,
+          "type" : "string"
+        },
+        "name_suffix" : {
+          "description" : "Suffix, such as Jr.",
+          "maxLength" : 100,
+          "type" : "string"
+        },
+        "nickname" : {
+          "description" : "Nickname.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "organization" : {
+          "description" : "Company or organization.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "phones" : {
+          "description" : "Phone numbers.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "postal_addresses" : {
+          "description" : "Addresses.",
+          "items" : {
+            "properties" : {
+              "city" : {
+                "description" : "City.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "country" : {
+                "description" : "Country.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "iso_country_code" : {
+                "description" : "Two-letter ISO country code, such as us.",
+                "maxLength" : 2,
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "postal_code" : {
+                "description" : "Postal code.",
+                "maxLength" : 50,
+                "type" : "string"
+              },
+              "state" : {
+                "description" : "State or region.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "street" : {
+                "description" : "Street, with line breaks between lines.",
+                "maxLength" : 500,
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "urls" : {
+          "description" : "URLs.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "contacts_create",
+    "title" : "Create contact"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete contact"
+    },
+    "description" : "Permanently deletes a contact from a shared account. It can't be recovered from MacBridgeMCP. Confirm with the user first.",
+    "inputSchema" : {
+      "properties" : {
+        "id" : {
+          "description" : "The contact id from contacts_search.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "contacts_delete",
+    "title" : "Delete contact"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get contact"
+    },
+    "description" : "Returns all supported fields of one contact. Each phone, email, URL and address has an id for targeted edits with contacts_update.",
+    "inputSchema" : {
+      "properties" : {
+        "id" : {
+          "description" : "The contact id from contacts_search.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "contacts_get",
+    "title" : "Get contact"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List group members"
+    },
+    "description" : "Lists the contacts in a group (compact form, paginated).",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "group_id" : {
+          "description" : "The group id from contacts_list_groups.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "required" : [
+        "group_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "contacts_list_group_members",
+    "title" : "List group members"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List contact groups"
+    },
+    "description" : "Lists contact groups in shared accounts.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "contacts_list_groups",
+    "title" : "List contact groups"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search contacts"
+    },
+    "description" : "Finds contacts in shared accounts by name, organization, email or phone. Returns compact matches (name, organization, one email, one phone, city, account) so people with the same name can be told apart. Use contacts_get for all fields.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "query" : {
+          "description" : "A name, organization, email address or phone number (at least 3 digits).",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "query"
+      ],
+      "type" : "object"
+    },
+    "name" : "contacts_search",
+    "title" : "Search contacts"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Update contact"
+    },
+    "description" : "Makes targeted edits to a contact. Name fields replace only that field (null clears). add_* appends entries and keeps existing ones, such as adding a work phone without touching the mobile. update_* and remove_* use entry ids from contacts_get.",
+    "inputSchema" : {
+      "properties" : {
+        "add_emails" : {
+          "description" : "Email addresses to add; existing ones are kept.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "add_phones" : {
+          "description" : "Phone numbers to add; existing ones are kept.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "add_postal_addresses" : {
+          "description" : "Addresses to add; existing ones are kept.",
+          "items" : {
+            "properties" : {
+              "city" : {
+                "description" : "City.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "country" : {
+                "description" : "Country.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "iso_country_code" : {
+                "description" : "Two-letter ISO country code, such as us.",
+                "maxLength" : 2,
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "postal_code" : {
+                "description" : "Postal code.",
+                "maxLength" : 50,
+                "type" : "string"
+              },
+              "state" : {
+                "description" : "State or region.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "street" : {
+                "description" : "Street, with line breaks between lines.",
+                "maxLength" : 500,
+                "type" : "string"
+              }
+            },
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "add_urls" : {
+          "description" : "URLs to add; existing ones are kept.",
+          "items" : {
+            "properties" : {
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "The phone number, email address or URL.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "value"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "birthday" : {
+          "description" : "YYYY-MM-DD or --MM-DD; null clears it.",
+          "type" : "string"
+        },
+        "department" : {
+          "description" : "Department. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "family_name" : {
+          "description" : "Last name. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "given_name" : {
+          "description" : "First name. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "id" : {
+          "description" : "The contact id from contacts_search.",
+          "type" : "string"
+        },
+        "job_title" : {
+          "description" : "Job title. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "middle_name" : {
+          "description" : "Middle name. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "name_prefix" : {
+          "description" : "Prefix. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "name_suffix" : {
+          "description" : "Suffix. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "nickname" : {
+          "description" : "Nickname. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "organization" : {
+          "description" : "Organization. null clears it.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "remove_emails" : {
+          "description" : "Ids of email addresses to remove.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "remove_phones" : {
+          "description" : "Ids of phone numbers to remove.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "remove_postal_addresses" : {
+          "description" : "Ids of addresses to remove.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "remove_urls" : {
+          "description" : "Ids of URLs to remove.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "update_emails" : {
+          "description" : "Existing email addresses to change, by id.",
+          "items" : {
+            "properties" : {
+              "id" : {
+                "description" : "Entry id from contacts_get.",
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text. null removes the label.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "New value.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "update_phones" : {
+          "description" : "Existing phone numbers to change, by id.",
+          "items" : {
+            "properties" : {
+              "id" : {
+                "description" : "Entry id from contacts_get.",
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text. null removes the label.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "New value.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "update_postal_addresses" : {
+          "description" : "Existing addresses to change, by id.",
+          "items" : {
+            "description" : "Fields to change; null clears a field.",
+            "properties" : {
+              "city" : {
+                "description" : "City.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "country" : {
+                "description" : "Country.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "id" : {
+                "description" : "Entry id from contacts_get.",
+                "type" : "string"
+              },
+              "iso_country_code" : {
+                "description" : "Two-letter ISO country code, such as us.",
+                "maxLength" : 2,
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "postal_code" : {
+                "description" : "Postal code.",
+                "maxLength" : 50,
+                "type" : "string"
+              },
+              "state" : {
+                "description" : "State or region.",
+                "maxLength" : 200,
+                "type" : "string"
+              },
+              "street" : {
+                "description" : "Street, with line breaks between lines.",
+                "maxLength" : 500,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "update_urls" : {
+          "description" : "Existing URLs to change, by id.",
+          "items" : {
+            "properties" : {
+              "id" : {
+                "description" : "Entry id from contacts_get.",
+                "type" : "string"
+              },
+              "label" : {
+                "description" : "Label: home, work, mobile, iphone, main, other, school, home_fax, work_fax, pager, or custom text. null removes the label.",
+                "maxLength" : 100,
+                "type" : "string"
+              },
+              "value" : {
+                "description" : "New value.",
+                "maxLength" : 500,
+                "minLength" : 1,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "contacts_update",
+    "title" : "Update contact"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "MacBridge status"
+    },
+    "description" : "Reports which Apple integrations the user shared through MacBridgeMCP, whether each allows changes and deleting, and problems the user can fix. Call this if a tool you expect is missing or failing.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "macbridge_status",
+    "title" : "MacBridge status"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get message"
+    },
+    "description" : "Returns one message's headers and plain-text body. Checks that the message is still in a shared mailbox. Doesn't change its read/unread state.",
+    "inputSchema" : {
+      "properties" : {
+        "max_chars" : {
+          "description" : "Cut the body after this many characters (default 20000).",
+          "maximum" : 200000,
+          "minimum" : 200,
+          "type" : "integer"
+        },
+        "ref" : {
+          "description" : "The ref from mail_search_messages.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "ref"
+      ],
+      "type" : "object"
+    },
+    "name" : "mail_get_message",
+    "title" : "Get message"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List mailboxes"
+    },
+    "description" : "Lists the Mail mailboxes the user shared, with account names and full paths.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "mail_list_mailboxes",
+    "title" : "List mailboxes"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search mail"
+    },
+    "description" : "Searches shared mailboxes by sender, subject and date range. Returns compact results (reference, account, mailbox, sender, subject, date), newest first, without bodies. Use mail_get_message to read one.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "mailbox_ids" : {
+          "description" : "Only these shared mailboxes (ids from mail_list_mailboxes). Defaults to all shared mailboxes.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 20,
+          "type" : "array"
+        },
+        "received_after" : {
+          "description" : "Received at or after this date or date-time.",
+          "type" : "string"
+        },
+        "received_before" : {
+          "description" : "Received before this date or date-time. A date includes that whole day.",
+          "type" : "string"
+        },
+        "sender" : {
+          "description" : "Text in the sender's name or address.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "subject" : {
+          "description" : "Text in the subject.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "mail_search_messages",
+    "title" : "Search mail"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get message"
+    },
+    "description" : "Returns the metadata and plain text of one iMessage in a shared conversation. The result says when the text isn't available.",
+    "inputSchema" : {
+      "properties" : {
+        "max_chars" : {
+          "description" : "Cut the text after this many characters (default 20000).",
+          "maximum" : 200000,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "ref" : {
+          "description" : "The ref from messages_search.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "ref"
+      ],
+      "type" : "object"
+    },
+    "name" : "messages_get",
+    "title" : "Get message"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List conversations"
+    },
+    "description" : "Lists shared iMessage conversations, newest activity first, with names, participant handles and last message dates.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "messages_list_conversations",
+    "title" : "List conversations"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search messages"
+    },
+    "description" : "Finds messages in one shared iMessage conversation, newest first. Returns references and metadata without message text. Use messages_get to read one.",
+    "inputSchema" : {
+      "properties" : {
+        "after" : {
+          "description" : "Sent at or after this date or date-time.",
+          "type" : "string"
+        },
+        "before" : {
+          "description" : "Sent before this date or date-time. A date includes that whole day.",
+          "type" : "string"
+        },
+        "conversation_id" : {
+          "description" : "A shared conversation id from messages_list_conversations.",
+          "type" : "string"
+        },
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "from_me" : {
+          "description" : "true for messages the user sent, false for messages they received.",
+          "type" : "boolean"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "query" : {
+          "description" : "Only messages whose text contains this.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "conversation_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "messages_search",
+    "title" : "Search messages"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : true,
+      "readOnlyHint" : false,
+      "title" : "Add to library"
+    },
+    "description" : "Adds Apple Music catalog songs, albums or playlists to the user's library. Needs an Apple Music subscription and Sync Library. Returns an outcome per item.",
+    "inputSchema" : {
+      "properties" : {
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "items" : {
+          "description" : "Catalog items to add.",
+          "items" : {
+            "properties" : {
+              "id" : {
+                "description" : "Catalog id.",
+                "minLength" : 1,
+                "type" : "string"
+              },
+              "type" : {
+                "description" : "Item type.",
+                "enum" : [
+                  "song",
+                  "album",
+                  "playlist"
+                ],
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "id",
+              "type"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 100,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "items"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_add_to_library",
+    "title" : "Add to library"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : true,
+      "readOnlyHint" : false,
+      "title" : "Add to playlist"
+    },
+    "description" : "Appends songs to the end of a library playlist, in the given order. Apple Music only allows this for playlists the user created. Pass idempotency_key to avoid duplicates on retry.",
+    "inputSchema" : {
+      "properties" : {
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "playlist_id" : {
+          "description" : "A library playlist the user created.",
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "track_ids" : {
+          "description" : "Song ids in order.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 1000,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "playlist_id",
+        "track_ids"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_add_to_playlist",
+    "title" : "Add to playlist"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : true,
+      "readOnlyHint" : false,
+      "title" : "Create playlist"
+    },
+    "description" : "Creates a library playlist, optionally with tracks in the given order. Pass idempotency_key so a retry doesn't create a second playlist or duplicate tracks.",
+    "inputSchema" : {
+      "properties" : {
+        "description" : {
+          "description" : "Playlist description.",
+          "maxLength" : 1000,
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "name" : {
+          "description" : "Playlist name.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "track_ids" : {
+          "description" : "Song ids in order (catalog or library ids from music_search).",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 1000,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "name"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_create_playlist",
+    "title" : "Create playlist"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : true,
+      "readOnlyHint" : true,
+      "title" : "Get music item"
+    },
+    "description" : "Returns details for one song, album (with its tracks), artist (with albums and top songs) or playlist from the library or catalog.",
+    "inputSchema" : {
+      "properties" : {
+        "id" : {
+          "description" : "The id from music_search.",
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "scope" : {
+          "description" : "Where the id comes from.",
+          "enum" : [
+            "library",
+            "catalog"
+          ],
+          "type" : "string"
+        },
+        "type" : {
+          "description" : "Item type.",
+          "enum" : [
+            "song",
+            "album",
+            "artist",
+            "playlist"
+          ],
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id",
+        "scope",
+        "type"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_get_item",
+    "title" : "Get music item"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : true,
+      "readOnlyHint" : true,
+      "title" : "List playlist tracks"
+    },
+    "description" : "Lists a playlist's tracks in order (paginated). Accepts library playlist ids from music_search and catalog playlist ids (starting with “pl.”).",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "playlist_id" : {
+          "description" : "A library playlist id from music_search, or a catalog playlist id (starting with “pl.”).",
+          "minLength" : 1,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "playlist_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_list_playlist_tracks",
+    "title" : "List playlist tracks"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : true,
+      "readOnlyHint" : true,
+      "title" : "Search music"
+    },
+    "description" : "Searches the user's music library or the Apple Music catalog. Results include artist, album and id so different recordings can be told apart.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results (default 10).",
+          "maximum" : 25,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "query" : {
+          "description" : "Search text: a song, album, artist or playlist name.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "scope" : {
+          "description" : "library (the user's own music) or catalog (all of Apple Music).",
+          "enum" : [
+            "library",
+            "catalog"
+          ],
+          "type" : "string"
+        },
+        "types" : {
+          "description" : "Item types (default songs).",
+          "items" : {
+            "enum" : [
+              "songs",
+              "albums",
+              "artists",
+              "playlists"
+            ],
+            "type" : "string"
+          },
+          "maxItems" : 4,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "query",
+        "scope"
+      ],
+      "type" : "object"
+    },
+    "name" : "music_search",
+    "title" : "Search music"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Append to note"
+    },
+    "description" : "Appends plain text or Markdown to a note. To protect formatting, it refuses when the note has attachments, tables, lists, checklists or other formatting the scripting interface can't preserve. Pass idempotency_key so a retry doesn't append twice.",
+    "inputSchema" : {
+      "properties" : {
+        "format" : {
+          "description" : "text (default) or markdown.",
+          "enum" : [
+            "text",
+            "markdown"
+          ],
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "note_id" : {
+          "description" : "The note id from notes_search.",
+          "type" : "string"
+        },
+        "text" : {
+          "description" : "Text to add at the end.",
+          "maxLength" : 200000,
+          "minLength" : 1,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "note_id",
+        "text"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_append",
+    "title" : "Append to note"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create note"
+    },
+    "description" : "Creates a note in a shared folder from plain text or Markdown. The title becomes the note's first line.",
+    "inputSchema" : {
+      "properties" : {
+        "folder_id" : {
+          "description" : "A shared folder from notes_list_folders.",
+          "type" : "string"
+        },
+        "format" : {
+          "description" : "text (default) or markdown.",
+          "enum" : [
+            "text",
+            "markdown"
+          ],
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "text" : {
+          "description" : "The note's body.",
+          "maxLength" : 200000,
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "The note's title (its first line).",
+          "maxLength" : 500,
+          "minLength" : 1,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "folder_id",
+        "title"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_create",
+    "title" : "Create note"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create note folder"
+    },
+    "description" : "Creates a folder inside a shared folder, or at the top level of an account whose folders are all shared. Pass parent_folder_id or account_name.",
+    "inputSchema" : {
+      "properties" : {
+        "account_name" : {
+          "description" : "Or: create a top-level folder in this account (the whole account must be shared).",
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "name" : {
+          "description" : "Folder name.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "parent_folder_id" : {
+          "description" : "Create inside this shared folder.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "name"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_create_folder",
+    "title" : "Create note folder"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete note"
+    },
+    "description" : "Deletes a note in a shared folder. Notes moves it to Recently Deleted, where the user can recover it for 30 days.",
+    "inputSchema" : {
+      "properties" : {
+        "note_id" : {
+          "description" : "The note to delete.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "note_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_delete",
+    "title" : "Delete note"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete note folder"
+    },
+    "description" : "Deletes a shared folder with its subfolders and notes (Notes keeps the notes in Recently Deleted for 30 days). Confirm with the user, and pass expected_note_count so the call is refused if the folder changed.",
+    "inputSchema" : {
+      "properties" : {
+        "expected_note_count" : {
+          "description" : "How many notes the folder and its subfolders hold. The call is refused if it differs.",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "folder_id" : {
+          "description" : "The shared folder to delete.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "expected_note_count",
+        "folder_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_delete_folder",
+    "title" : "Delete note folder"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get note"
+    },
+    "description" : "Returns a note's content as plain text (or Notes HTML). Locked notes return a “locked” error.",
+    "inputSchema" : {
+      "properties" : {
+        "format" : {
+          "description" : "text (default) or html (Notes' own HTML).",
+          "enum" : [
+            "text",
+            "html"
+          ],
+          "type" : "string"
+        },
+        "max_chars" : {
+          "description" : "Cut the content after this many characters (default 20000).",
+          "maximum" : 200000,
+          "minimum" : 100,
+          "type" : "integer"
+        },
+        "note_id" : {
+          "description" : "The note id from notes_search.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "note_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_get",
+    "title" : "Get note"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List note folders"
+    },
+    "description" : "Lists shared Notes folders with their account and full path, so folders with the same name can be told apart.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "notes_list_folders",
+    "title" : "List note folders"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Move note"
+    },
+    "description" : "Moves a note to another folder. Both folders must be shared. Moving between accounts gives the note a new note_id.",
+    "inputSchema" : {
+      "properties" : {
+        "folder_id" : {
+          "description" : "The shared destination folder.",
+          "type" : "string"
+        },
+        "note_id" : {
+          "description" : "The note to move.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "folder_id",
+        "note_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "notes_move",
+    "title" : "Move note"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search notes"
+    },
+    "description" : "Finds notes in shared folders by title (and optionally text). Results include the folder and modification date so notes with the same title can be told apart, plus a short preview. Newest first.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "folder_id" : {
+          "description" : "Only this shared folder and its subfolders.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "query" : {
+          "description" : "Text to find in note titles. Omit to list recent notes.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "search_body" : {
+          "description" : "Also search the note text (slower; default false).",
+          "type" : "boolean"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "notes_search",
+    "title" : "Search notes"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Add to album"
+    },
+    "description" : "Adds shared photos to a shared album the user owns, in the given order. Photos already in the album are skipped. Pass idempotency_key to resume a partial batch.",
+    "inputSchema" : {
+      "properties" : {
+        "album_id" : {
+          "description" : "A shared album the user owns.",
+          "type" : "string"
+        },
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "photo_ids" : {
+          "description" : "Photos to add, in order.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 500,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "album_id",
+        "photo_ids"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_add_to_album",
+    "title" : "Add to album"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Analyze photos"
+    },
+    "description" : "Runs Apple Vision on the Mac, live and at full resolution, over the given photos (photo_ids) or every photo in a scope (album and/or date range): quality (score -1 to 1 and a utility flag for receipts, documents and screenshots), labels, faces, text (OCR), barcodes, saliency, horizon, animals, humans and documents. Filters and sorting keep the output small. Large scopes take time; progress is reported.",
+    "inputSchema" : {
+      "properties" : {
+        "album_id" : {
+          "description" : "Or: every photo in this shared album.",
+          "type" : "string"
+        },
+        "created_after" : {
+          "description" : "Date or date-time. With album_id, or alone for every shared photo.",
+          "type" : "string"
+        },
+        "created_before" : {
+          "description" : "Date or date-time; a date includes that whole day.",
+          "type" : "string"
+        },
+        "label" : {
+          "description" : "Only photos with a label containing this text, such as “dog”.",
+          "maxLength" : 100,
+          "type" : "string"
+        },
+        "label_min_confidence" : {
+          "description" : "Minimum label confidence, 0–1 (default 0.3).",
+          "maximum" : 1,
+          "minimum" : 0,
+          "type" : "number"
+        },
+        "limit" : {
+          "description" : "Results to return after filtering (default 100).",
+          "maximum" : 1000,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "max_labels" : {
+          "description" : "Labels per photo (default 8).",
+          "maximum" : 50,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "max_quality" : {
+          "description" : "Only photos with a quality score at most this.",
+          "maximum" : 1,
+          "minimum" : -1,
+          "type" : "number"
+        },
+        "min_faces" : {
+          "description" : "Only photos with at least this many faces.",
+          "maximum" : 100,
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "min_quality" : {
+          "description" : "Only photos with a quality score at least this (-1 to 1).",
+          "maximum" : 1,
+          "minimum" : -1,
+          "type" : "number"
+        },
+        "min_text_height" : {
+          "description" : "Ignore text smaller than this fraction of the image height (0–1).",
+          "maximum" : 1,
+          "minimum" : 0,
+          "type" : "number"
+        },
+        "photo_ids" : {
+          "description" : "Specific photos to use.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 5000,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "requests" : {
+          "description" : "Vision requests to run (default quality and labels).",
+          "items" : {
+            "enum" : [
+              "quality",
+              "labels",
+              "faces",
+              "text",
+              "barcodes",
+              "saliency",
+              "horizon",
+              "animals",
+              "humans",
+              "document"
+            ],
+            "type" : "string"
+          },
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "sort" : {
+          "description" : "newest (default), oldest, quality_low or quality_high.",
+          "enum" : [
+            "newest",
+            "oldest",
+            "quality_low",
+            "quality_high"
+          ],
+          "type" : "string"
+        },
+        "text_contains" : {
+          "description" : "Only photos whose recognized text contains this.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "text_languages" : {
+          "description" : "Languages for text recognition, such as [\"en-US\", \"ko-KR\"]. Default: detect automatically.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 10,
+          "type" : "array"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        },
+        "utility" : {
+          "description" : "Utility shots (receipts, documents, screenshots): any (default), only or exclude.",
+          "enum" : [
+            "any",
+            "only",
+            "exclude"
+          ],
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "photos_analyze",
+    "title" : "Analyze photos"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create album"
+    },
+    "description" : "Creates an album in Photos and shares it with MacBridgeMCP. Pass idempotency_key to avoid duplicates.",
+    "inputSchema" : {
+      "properties" : {
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "name" : {
+          "description" : "Album name.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "name"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_create_album",
+    "title" : "Create album"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete photos"
+    },
+    "description" : "Moves shared photos to Recently Deleted in Photos, where the user can recover them for 30 days. macOS asks the user to confirm.",
+    "inputSchema" : {
+      "properties" : {
+        "photo_ids" : {
+          "description" : "Photos to delete.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 500,
+          "minItems" : 1,
+          "type" : "array"
+        }
+      },
+      "required" : [
+        "photo_ids"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_delete",
+    "title" : "Delete photos"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete album"
+    },
+    "description" : "Deletes one of the user's own albums. The photos in it stay in the library. macOS may ask the user to confirm.",
+    "inputSchema" : {
+      "properties" : {
+        "album_id" : {
+          "description" : "The album to delete.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "album_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_delete_album",
+    "title" : "Delete album"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Find similar photos"
+    },
+    "description" : "Groups near-duplicate photos using Apple Vision image fingerprints, computed live on the Mac. Scope with photo_ids (compares every pair) or an album/date range (compares photos taken within time_window_seconds of each other). Distances run from 0 (identical) to about 1.4; unrelated photos are rarely under 0.7. Each group lists its photos oldest first with quality and face scores, favorite status and dimensions. Progress is reported.",
+    "inputSchema" : {
+      "properties" : {
+        "album_id" : {
+          "description" : "Or: every photo in this shared album.",
+          "type" : "string"
+        },
+        "created_after" : {
+          "description" : "Date or date-time. With album_id, or alone for every shared photo.",
+          "type" : "string"
+        },
+        "created_before" : {
+          "description" : "Date or date-time; a date includes that whole day.",
+          "type" : "string"
+        },
+        "include_distances" : {
+          "description" : "Also return each grouped pair's distance (default false).",
+          "type" : "boolean"
+        },
+        "include_screenshots" : {
+          "description" : "Include screenshots (default true).",
+          "type" : "boolean"
+        },
+        "limit" : {
+          "description" : "Groups to return, newest first (default 50).",
+          "maximum" : 500,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "photo_ids" : {
+          "description" : "Specific photos to use.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 5000,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "threshold" : {
+          "description" : "Group photos closer than this distance (default 0.4; about 0.25 is near-identical, 0.55 the same subject).",
+          "maximum" : 2,
+          "minimum" : 0.001,
+          "type" : "number"
+        },
+        "time_window_seconds" : {
+          "description" : "For album or date scopes, compare photos taken within this many seconds (default 10).",
+          "maximum" : 300,
+          "minimum" : 5,
+          "type" : "integer"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "photos_find_similar",
+    "title" : "Find similar photos"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get photo"
+    },
+    "description" : "Returns a photo's metadata and, if include_image is true, the photo as a JPEG. image_size sets the longest edge; a value at or above the photo's dimensions returns full resolution.",
+    "inputSchema" : {
+      "properties" : {
+        "image_size" : {
+          "description" : "Longest edge in pixels (default 1568). At or above the photo's size returns full resolution.",
+          "maximum" : 20000,
+          "minimum" : 64,
+          "type" : "integer"
+        },
+        "include_image" : {
+          "description" : "Return the photo as a JPEG (default false).",
+          "type" : "boolean"
+        },
+        "photo_id" : {
+          "description" : "The photo_id from photos_search.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "photo_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_get",
+    "title" : "Get photo"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List albums"
+    },
+    "description" : "Lists the photo albums the user shared (or every album if the whole library is shared), and whether each accepts changes.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "photos_list_albums",
+    "title" : "List albums"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search photos"
+    },
+    "description" : "Finds photos and videos by date, album, media type, favorites, screenshots or location (if allowed). Returns metadata only, newest first. Use photos_analyze to judge content or quality.",
+    "inputSchema" : {
+      "properties" : {
+        "album_id" : {
+          "description" : "Only this shared album.",
+          "type" : "string"
+        },
+        "created_after" : {
+          "description" : "Taken at or after this date or date-time.",
+          "type" : "string"
+        },
+        "created_before" : {
+          "description" : "Taken before this date or date-time. A date includes that whole day.",
+          "type" : "string"
+        },
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "favorites_only" : {
+          "description" : "Only favorites.",
+          "type" : "boolean"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "media_type" : {
+          "description" : "any (default), photo or video.",
+          "enum" : [
+            "any",
+            "photo",
+            "video"
+          ],
+          "type" : "string"
+        },
+        "near_latitude" : {
+          "description" : "Taken near this latitude (needs photo locations allowed).",
+          "maximum" : 90,
+          "minimum" : -90,
+          "type" : "number"
+        },
+        "near_longitude" : {
+          "description" : "Taken near this longitude.",
+          "maximum" : 180,
+          "minimum" : -180,
+          "type" : "number"
+        },
+        "radius_km" : {
+          "description" : "Radius for the location filter (default 1).",
+          "maximum" : 20000,
+          "minimum" : 0.01,
+          "type" : "number"
+        },
+        "screenshots" : {
+          "description" : "any (default), only or exclude.",
+          "enum" : [
+            "any",
+            "only",
+            "exclude"
+          ],
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "photos_search",
+    "title" : "Search photos"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Set favorite"
+    },
+    "description" : "Sets a shared photo's favorite flag to the value given. Repeating the call has no further effect.",
+    "inputSchema" : {
+      "properties" : {
+        "favorite" : {
+          "description" : "true to mark as a favorite, false to unmark.",
+          "type" : "boolean"
+        },
+        "photo_id" : {
+          "description" : "The photo.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "favorite",
+        "photo_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "photos_set_favorite",
+    "title" : "Set favorite"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create reminders"
+    },
+    "description" : "Adds one or more reminders to one shared list. Returns an outcome per item. With idempotency_key, a retry skips items that already succeeded.",
+    "inputSchema" : {
+      "properties" : {
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "items" : {
+          "description" : "One reminder per item, each separately checkable.",
+          "items" : {
+            "properties" : {
+              "alert_at_due_time" : {
+                "description" : "Alert at the due time (default true when due_time is set).",
+                "type" : "boolean"
+              },
+              "due_date" : {
+                "description" : "Due date, YYYY-MM-DD. Without due_time the reminder is due that day with no specific time.",
+                "type" : "string"
+              },
+              "due_time" : {
+                "description" : "Due time, HH:mm (such as 09:00). Only set when the user named a time. Requires due_date.",
+                "type" : "string"
+              },
+              "notes" : {
+                "description" : "Notes.",
+                "maxLength" : 20000,
+                "type" : "string"
+              },
+              "priority" : {
+                "description" : "Priority.",
+                "enum" : [
+                  "none",
+                  "low",
+                  "medium",
+                  "high"
+                ],
+                "type" : "string"
+              },
+              "title" : {
+                "description" : "Reminder title.",
+                "maxLength" : 1000,
+                "minLength" : 1,
+                "type" : "string"
+              },
+              "url" : {
+                "description" : "A URL to attach.",
+                "maxLength" : 2000,
+                "type" : "string"
+              }
+            },
+            "required" : [
+              "title"
+            ],
+            "type" : "object"
+          },
+          "maxItems" : 100,
+          "minItems" : 1,
+          "type" : "array"
+        },
+        "list_id" : {
+          "description" : "A shared, writable list from reminders_list_lists.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "items",
+        "list_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_create",
+    "title" : "Create reminders"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Create reminder list"
+    },
+    "description" : "Creates a reminder list and shares it with MacBridgeMCP. By default it's created in the same account as the user's default list.",
+    "inputSchema" : {
+      "properties" : {
+        "idempotency_key" : {
+          "description" : "Optional client-chosen key. Retrying with the same key and arguments returns the original result instead of creating duplicates; a partly finished batch resumes where it stopped.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "name" : {
+          "description" : "List name.",
+          "maxLength" : 200,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "same_account_as_list_id" : {
+          "description" : "Create the list in the same account as this shared list. Defaults to the account of the user's default list.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "name"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_create_list",
+    "title" : "Create reminder list"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete reminder"
+    },
+    "description" : "Deletes a reminder from a shared list. Confirm with the user first.",
+    "inputSchema" : {
+      "properties" : {
+        "id" : {
+          "description" : "The reminder id from reminders_search.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_delete",
+    "title" : "Delete reminder"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : true,
+      "idempotentHint" : false,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Delete reminder list"
+    },
+    "description" : "Permanently deletes a shared reminder list and every reminder in it; it can't be recovered. Confirm with the user first, and pass expected_reminder_count so the call is refused if the list changed.",
+    "inputSchema" : {
+      "properties" : {
+        "expected_reminder_count" : {
+          "description" : "How many reminders (completed included) the list holds, from reminders_search with status all. The call is refused if it differs.",
+          "minimum" : 0,
+          "type" : "integer"
+        },
+        "list_id" : {
+          "description" : "The list to delete.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "expected_reminder_count",
+        "list_id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_delete_list",
+    "title" : "Delete reminder list"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Get reminder"
+    },
+    "description" : "Returns full details of one reminder, including notes.",
+    "inputSchema" : {
+      "properties" : {
+        "id" : {
+          "description" : "The reminder id from reminders_search.",
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_get",
+    "title" : "Get reminder"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "List reminder lists"
+    },
+    "description" : "Lists the reminder lists the user shared, with account names and whether each accepts changes.",
+    "inputSchema" : {
+      "properties" : {
+
+      },
+      "type" : "object"
+    },
+    "name" : "reminders_list_lists",
+    "title" : "List reminder lists"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : true,
+      "title" : "Search reminders"
+    },
+    "description" : "Finds reminders in shared lists. Filter by status, overdue, undated, due range or text. Returns compact results sorted by due date; use reminders_get for notes.",
+    "inputSchema" : {
+      "properties" : {
+        "cursor" : {
+          "description" : "Opaque cursor from a previous response's next_cursor, to fetch the next page.",
+          "type" : "string"
+        },
+        "due" : {
+          "description" : "overdue, undated (no due date), dated, or any (default).",
+          "enum" : [
+            "any",
+            "overdue",
+            "undated",
+            "dated"
+          ],
+          "type" : "string"
+        },
+        "due_after" : {
+          "description" : "Only reminders due at or after this date or date-time.",
+          "type" : "string"
+        },
+        "due_before" : {
+          "description" : "Only reminders due before this date or date-time. A date includes that whole day.",
+          "type" : "string"
+        },
+        "limit" : {
+          "description" : "Maximum results to return (default 20).",
+          "maximum" : 100,
+          "minimum" : 1,
+          "type" : "integer"
+        },
+        "list_ids" : {
+          "description" : "Only these shared lists. Defaults to all shared lists.",
+          "items" : {
+            "type" : "string"
+          },
+          "maxItems" : 100,
+          "type" : "array"
+        },
+        "query" : {
+          "description" : "Only reminders whose title or notes contain this text.",
+          "maxLength" : 200,
+          "type" : "string"
+        },
+        "status" : {
+          "description" : "Completion status (default incomplete).",
+          "enum" : [
+            "incomplete",
+            "completed",
+            "all"
+          ],
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        }
+      },
+      "type" : "object"
+    },
+    "name" : "reminders_search",
+    "title" : "Search reminders"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Complete reminder"
+    },
+    "description" : "Sets a reminder's completion to the value given. Repeating the call has no further effect. Completing a repeating reminder advances it to its next occurrence.",
+    "inputSchema" : {
+      "properties" : {
+        "completed" : {
+          "description" : "true to complete, false to mark incomplete.",
+          "type" : "boolean"
+        },
+        "id" : {
+          "description" : "The reminder id from reminders_search.",
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "completed",
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_set_completed",
+    "title" : "Complete reminder"
+  },
+  {
+    "annotations" : {
+      "destructiveHint" : false,
+      "idempotentHint" : true,
+      "openWorldHint" : false,
+      "readOnlyHint" : false,
+      "title" : "Update reminder"
+    },
+    "description" : "Changes fields of a reminder. Pass due_date: null to remove the due date. Moving to another list requires both lists to be shared and writable. Use reminders_set_completed to complete.",
+    "inputSchema" : {
+      "properties" : {
+        "alert_at_due_time" : {
+          "description" : "Alert at the due time (default true when due_time is set).",
+          "type" : "boolean"
+        },
+        "due_date" : {
+          "description" : "New due date, YYYY-MM-DD; null removes the due date and time.",
+          "type" : "string"
+        },
+        "due_time" : {
+          "description" : "New due time, HH:mm; null keeps the date but removes the time.",
+          "type" : "string"
+        },
+        "id" : {
+          "description" : "The reminder id from reminders_search.",
+          "type" : "string"
+        },
+        "list_id" : {
+          "description" : "Move to this shared, writable list.",
+          "type" : "string"
+        },
+        "notes" : {
+          "description" : "New notes; null clears them.",
+          "maxLength" : 20000,
+          "type" : "string"
+        },
+        "priority" : {
+          "description" : "Priority.",
+          "enum" : [
+            "none",
+            "low",
+            "medium",
+            "high"
+          ],
+          "type" : "string"
+        },
+        "time_zone" : {
+          "description" : "IANA time zone, such as “America/Los_Angeles”. Interprets date-times without an offset and formats results. Defaults to the Mac's time zone.",
+          "type" : "string"
+        },
+        "title" : {
+          "description" : "New title.",
+          "maxLength" : 1000,
+          "minLength" : 1,
+          "type" : "string"
+        },
+        "url" : {
+          "description" : "New URL; null clears it.",
+          "maxLength" : 2000,
+          "type" : "string"
+        }
+      },
+      "required" : [
+        "id"
+      ],
+      "type" : "object"
+    },
+    "name" : "reminders_update",
+    "title" : "Update reminder"
+  }
+]

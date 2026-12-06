@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The project uses Xcode 27's project format and the macOS 26 SDK.
+  XCODE_MAJOR: "27"
+
+jobs:
+  test:
+    name: Package tests
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: ./scripts/select-xcode.sh "$XCODE_MAJOR"
+
+      # Every test uses fakes, fixtures or generated images. Nothing reads or
+      # changes Calendar, Contacts, Photos, Notes, Mail, Messages or Music data.
+      - name: Test MacBridgeKit
+        working-directory: Packages/MacBridgeKit
+        run: swift test --parallel
+
+  build:
+    name: Build app (unsigned)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: ./scripts/select-xcode.sh "$XCODE_MAJOR"
+
+      - name: Build MacBridgeMCP and macbridge-mcp
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project MacBridgeMCP.xcodeproj \
+            -scheme MacBridgeMCP \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            -derivedDataPath build/dd \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            build
