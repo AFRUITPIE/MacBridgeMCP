@@ -122,7 +122,9 @@ extension CalendarService {
         let lower = start.instant(in: zone)
         let upper = end.exclusiveEnd(in: zone)
         guard upper > lower else { throw .invalidArgument("“end” must be after “start”.") }
-        guard upper.timeIntervalSince(lower) <= Double(maxDays) * 86_400 + 3_600 else {
+        // Calendar days in the requested zone, so a range spanning a DST change still fits.
+        let limit = Calendar.gregorian(in: zone).date(byAdding: .day, value: maxDays, to: lower) ?? lower
+        guard upper <= limit else {
             throw .invalidArgument("The range can be at most \(maxDays) days.", remedy: "Split the request into smaller ranges.")
         }
         return (lower, upper)
