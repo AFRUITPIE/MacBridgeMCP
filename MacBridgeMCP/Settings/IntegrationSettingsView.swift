@@ -45,7 +45,9 @@ struct IntegrationSettingsView: View {
                 if integration.supportsDeletions {
                     Toggle(isOn: $model.grants[integration].deletionsEnabled) {
                         Text("Allow deleting")
-                        Text("Assistants can delete items. Deleted photos go to Recently Deleted, and Photos asks you to confirm.")
+                        Text(integration == .photos
+                             ? "Assistants can delete photos and albums. Deleted photos go to Recently Deleted, and Photos asks you to confirm."
+                             : "Assistants can delete items in what you share.")
                     }
                     .disabled(!grant.writesEnabled)
                 }

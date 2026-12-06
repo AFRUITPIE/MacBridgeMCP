@@ -40,6 +40,13 @@ final class AppModel {
         start()
     }
 
+    /// For Xcode Previews: in-memory grants, and no service or hand-off.
+    init(previewGrants: Grants) {
+        grantStore = GrantStore()
+        grantStore.update { $0 = previewGrants }
+        storedGrants = grantStore.grants
+    }
+
     var helperPath: String {
         Bundle.main.bundleURL.appending(path: "Contents/MacOS/macbridge-mcp").path
     }
@@ -47,6 +54,8 @@ final class AppModel {
     // MARK: Startup
 
     private func start() {
+        // Xcode Previews host the app too; never start or hand off the service there.
+        guard ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] != "1" else { return }
         let runner = ToolRunner(
             registry: ToolRegistry(live.tools),
             grantStore: grantStore,

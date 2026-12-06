@@ -85,7 +85,6 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_KEY_CFBundleDisplayName": "MacBridgeMCP",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.productivity",
-        "INFOPLIST_KEY_LSUIElement": "YES",
         "INFOPLIST_KEY_NSAppleEventsUsageDescription": "MacBridgeMCP controls Notes and Mail to read the folders and mailboxes you choose and, for Notes, to make changes you allow, on behalf of your connected assistants.",
         "INFOPLIST_KEY_NSAppleMusicUsageDescription": "MacBridgeMCP searches Apple Music and, if you allow changes, manages your library and playlists for your connected AI assistants.",
         "INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription": "MacBridgeMCP reads and, if you allow changes, edits events in the calendars you choose so your connected AI assistants can work with them.",

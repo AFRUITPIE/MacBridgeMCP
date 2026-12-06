@@ -1,6 +1,6 @@
 # MacBridgeMCP
 
-MacBridgeMCP is a macOS menu bar app that lets AI assistants that run local MCP servers (Claude, Gemini CLI, Codex) work with your Calendar, Reminders, Contacts, Apple Music, Notes, Mail, Photos and Messages. They only see what you choose to share.
+MacBridgeMCP is a macOS app that lets AI assistants that run local MCP servers (Claude, Gemini CLI, Codex) work with your Calendar, Reminders, Contacts, Apple Music, Notes, Mail, Photos and Messages. They only see what you choose to share.
 
 - **Requires:** macOS 26 or later. Building requires Xcode 27 or later.
 - **Transport:** local stdio only. Each assistant launches the bundled `macbridge-mcp` helper.
@@ -77,8 +77,7 @@ Edit `~/Library/Application Support/Claude/claude_desktop_config.json` (Claude â
 {
   "mcpServers": {
     "macbridge": {
-      "command": "/Applications/MacBridgeMCP.app/Contents/MacOS/macbridge-mcp",
-      "args": []
+      "command": "/Applications/MacBridgeMCP.app/Contents/MacOS/macbridge-mcp"
     }
   }
 }
@@ -93,7 +92,6 @@ Edit `~/.gemini/settings.json` (user-wide) or `.gemini/settings.json` in a proje
   "mcpServers": {
     "macbridge": {
       "command": "/Applications/MacBridgeMCP.app/Contents/MacOS/macbridge-mcp",
-      "args": [],
       "trust": false
     }
   }

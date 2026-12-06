@@ -40,11 +40,11 @@ public enum HelperCommandLine {
     static func configuration(for client: String, executablePath: String) -> String? {
         switch client {
         case "claude":
-            let json: JSONValue = ["mcpServers": ["macbridge": ["command": .string(executablePath), "args": []]]]
+            let json: JSONValue = ["mcpServers": ["macbridge": ["command": .string(executablePath)]]]
             return pretty(json)
         case "gemini":
             // trust: false keeps Gemini CLI asking before each tool call.
-            let json: JSONValue = ["mcpServers": ["macbridge": ["command": .string(executablePath), "args": [], "trust": false]]]
+            let json: JSONValue = ["mcpServers": ["macbridge": ["command": .string(executablePath), "trust": false]]]
             return pretty(json)
         case "codex":
             return """
