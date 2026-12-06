@@ -41,19 +41,20 @@ public struct LiveContactsBackend: ContactsBackend {
     /// Empty unless Contacts access was already granted; never prompts.
     public func displayNames(for handles: Set<String>) async -> [String: String] {
         guard CNContactStore.authorizationStatus(for: .contacts) == .authorized, !handles.isEmpty else { return [:] }
+        // One pass over every contact. Asking Contacts about each phone number found
+        // none of them, even numbers saved exactly as Messages stores them.
         return (try? await box.perform { store in
-            var names: [String: String] = [:]
-            let keys = [CNContactFormatter.descriptorForRequiredKeys(for: .fullName)]
-            for handle in handles.sorted().prefix(500) {
-                let predicate = handle.contains("@")
-                    ? CNContact.predicateForContacts(matchingEmailAddress: handle)
-                    : CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: handle))
-                if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: keys).first,
-                   let name = CNContactFormatter.string(from: contact, style: .fullName), !name.isEmpty {
-                    names[handle] = name
-                }
+            var index = HandleIndex()
+            let keys: [any CNKeyDescriptor] = [
+                CNContactFormatter.descriptorForRequiredKeys(for: .fullName),
+                CNContactPhoneNumbersKey as any CNKeyDescriptor,
+                CNContactEmailAddressesKey as any CNKeyDescriptor,
+            ]
+            try store.enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
+                guard let name = CNContactFormatter.string(from: contact, style: .fullName), !name.isEmpty else { return }
+                index.add(name: name, phones: contact.phoneNumbers.map(\.value.stringValue), emails: contact.emailAddresses.map { $0.value as String })
             }
-            return names
+            return index.names(for: handles)
         }) ?? [:]
     }
 
