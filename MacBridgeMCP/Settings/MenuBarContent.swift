@@ -12,7 +12,11 @@ struct MenuBarLabel: View {
         Image(systemName: model.serviceProblem == nil ? "point.3.connected.trianglepath.dotted" : "exclamationmark.triangle")
             .accessibilityLabel("MacBridgeMCP")
             .accessibilityValue(model.serviceProblem ?? "")
-            .onChange(of: model.settingsRequests) { openSettings() }
+            // Also runs when the label first appears, so a request that arrived during
+            // launch (a hand-off from a second copy) isn't lost.
+            .task(id: model.settingsRequests) {
+                if model.settingsRequests > 0 { openSettings() }
+            }
     }
 }
 

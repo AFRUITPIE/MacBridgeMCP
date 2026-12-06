@@ -9,7 +9,7 @@ MacBridgeMCP handles personal data, so changes need tests, and tests must never 
   - `MacBridgeIntegrations`: every tool, written against backend protocols. No Apple data frameworks.
   - `MacBridgeLive`: the real backends (EventKit, Contacts, MusicKit with the Apple Music API, PhotoKit and Vision, Apple Events, SQLite).
   - `MacBridgeIPC`, `MCPStdio` and `MacBridgeHelperKit`: XPC, the MCP stdio server, and the helper's logic.
-- `MacBridgeMCP/`: the SwiftUI app shell (menu bar, Settings, launch agent, tool host).
+- `MacBridgeMCP/`: the SwiftUI app shell (Dock and menu bar, Settings, launch agent, tool host).
 - `macbridge-mcp/main.swift`: the helper executable.
 
 ## Rules
