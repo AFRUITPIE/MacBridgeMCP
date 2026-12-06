@@ -105,7 +105,11 @@ enum MessagesSQL {
         AND coalesce(m.item_type, 0) = 0 AND coalesce(m.associated_message_type, 0) = 0
         """
 
+    /// Conversations with at least one message. Deleting a conversation in Messages
+    /// moves its messages to Recently Deleted but leaves the chat row, so empty
+    /// chats are left out.
     static let conversations = """
+        SELECT * FROM (
         SELECT c.guid, c.display_name, c.chat_identifier, (
             SELECT group_concat(participant, char(31)) FROM (
                 SELECT DISTINCT h.id AS participant
@@ -125,7 +129,9 @@ enum MessagesSQL {
                 WHERE cmj.chat_id = c.ROWID AND m.service COLLATE NOCASE = 'iMessage'
             )
         )
-        ORDER BY last_message DESC, c.guid
+        )
+        WHERE last_message IS NOT NULL
+        ORDER BY last_message DESC, guid
         """
 
     private static let scope = """

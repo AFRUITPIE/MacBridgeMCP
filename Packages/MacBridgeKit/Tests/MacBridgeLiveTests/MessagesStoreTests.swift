@@ -29,8 +29,9 @@ struct ChatFixture {
             INSERT INTO chat VALUES (1, 'iMessage;-;+15550001', '', '+15550001', 'iMessage');
             INSERT INTO chat VALUES (2, 'iMessage;+;chat99', 'Family', 'chat99', 'iMessage');
             INSERT INTO chat VALUES (3, 'SMS;-;+15550009', NULL, '+15550009', 'SMS');
-            INSERT INTO handle VALUES (1, '+15550001'), (2, 'mom@example.com'), (3, '+15550009');
-            INSERT INTO chat_handle_join VALUES (1, 1), (2, 1), (2, 2), (3, 3);
+            INSERT INTO chat VALUES (4, 'iMessage;-;deleted@example.com', NULL, 'deleted@example.com', 'iMessage');
+            INSERT INTO handle VALUES (1, '+15550001'), (2, 'mom@example.com'), (3, '+15550009'), (4, 'deleted@example.com');
+            INSERT INTO chat_handle_join VALUES (1, 1), (2, 1), (2, 2), (3, 3), (4, 4);
             INSERT INTO message VALUES (1, 'g1', 'Dinner at 7?', NULL, 1, 0, \(ns("2026-12-01T18:00:00Z")), 'iMessage', 0, 0, 0, 0);
             INSERT INTO message VALUES (2, 'g2', NULL, x'\(body)', 0, 1, \(ns("2026-12-01T18:05:00Z")), 'iMessage', 0, 0, 0, 1);
             INSERT INTO message VALUES (3, 'g3', 'Loved “Dinner at 7?”', NULL, 1, 0, \(ns("2026-12-01T18:06:00Z")), 'iMessage', 0, 0, 2000, 0);
@@ -53,7 +54,8 @@ extension Date {
 
 @Suite("Messages store")
 struct MessagesStoreTests {
-    @Test func readsOnlyIMessageConversations() async throws {
+    /// Chat 4 has no messages left, as after deleting the conversation in Messages.
+    @Test func readsOnlyIMessageConversationsWithMessages() async throws {
         let fixture = try ChatFixture()
         defer { fixture.remove() }
         let backend = LiveMessagesBackend(url: fixture.url)
