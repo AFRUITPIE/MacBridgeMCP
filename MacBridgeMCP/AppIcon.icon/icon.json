@@ -1,0 +1,99 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.64314,0.25882,0.52549,1.00000",
+          "srgb:0.27843,0.08235,0.29804,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.24,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.76,
+            "y": 1
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.40392,0.15686,0.35686,1.00000",
+          "srgb:0.14510,0.05882,0.17647,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.24,
+            "y": 0
+          },
+          "stop": {
+            "x": 0.76,
+            "y": 1
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "name": "Roadway",
+          "glass": true,
+          "image-name": "Roadway.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.23
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.07
+      }
+    },
+    {
+      "layers": [
+        {
+          "name": "Arch",
+          "glass": true,
+          "image-name": "Arch.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.27
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.09
+      }
+    },
+    {
+      "layers": [
+        {
+          "name": "Supports",
+          "glass": true,
+          "image-name": "Supports.svg"
+        }
+      ],
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.15
+      }
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}
