@@ -45,6 +45,26 @@ struct GrantTests {
         #expect(grants[.photos].options == [.includeLocation])
     }
 
+    /// The shape the previous app actually wrote: the map wrapped in `storage`.
+    @Test func migratesWrappedVersionOneSettings() throws {
+        let legacy = #"{"storage":{"photos":{"enabled":true,"writesEnabled":true,"selected":["library","album:A"],"#
+            + #""options":["include_location","deletions","delete_created_only"]},"#
+            + #""notes":{"enabled":true,"writesEnabled":true,"selected":["account:x"],"options":["deletions"]},"#
+            + #""mail":{"enabled":true,"writesEnabled":true,"selected":["account:m"]}}}"#
+        let suiteName = "MacBridgeCoreTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(Data(legacy.utf8), forKey: "grants.v1")
+        let grants = try #require(UserDefaultsGrantPersistence(defaults: defaults).load())
+        #expect(grants[.photos].selected == ["library", "album:A"])
+        #expect(grants[.photos].options == [.includeLocation])
+        #expect(grants[.photos].canWrite)
+        #expect(!grants[.photos].canDelete, "Deleting only what MacBridge created must not become deleting anything.")
+        #expect(grants[.notes].canDelete)
+        #expect(grants[.mail].enabled && !grants[.mail].canWrite)
+        #expect(defaults.data(forKey: "grants.v2") != nil, "Migrated settings are saved in the current format.")
+    }
+
     @Test func changesStreamEmitsCurrentThenUpdates() async {
         let store = GrantStore()
         var iterator = store.changes().makeAsyncIterator()

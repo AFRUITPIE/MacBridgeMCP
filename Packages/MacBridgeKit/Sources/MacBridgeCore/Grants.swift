@@ -126,11 +126,14 @@ public final class UserDefaultsGrantPersistence: GrantPersistence {
         if let data = defaults.data(forKey: key) {
             return try? JSONDecoder().decode(Grants.self, from: data)
         }
-        return Self.migrateLegacy(defaults.data(forKey: "grants.v1"))
+        // Keep version 1 in place so an older build still finds its settings.
+        guard let migrated = Self.migrateLegacy(defaults.data(forKey: "grants.v1")) else { return nil }
+        save(migrated)
+        return migrated
     }
 
-    /// Version 1 (the previous implementation) stored the deletion switch as an
-    /// option string. Everything else decodes unchanged.
+    /// Version 1 (the previous implementation) wrapped the map in `storage` and
+    /// stored the deletion switch as option strings. Selection keys are unchanged.
     static func migrateLegacy(_ data: Data?) -> Grants? {
         struct LegacyGrant: Decodable {
             var enabled: Bool?
@@ -138,7 +141,11 @@ public final class UserDefaultsGrantPersistence: GrantPersistence {
             var selected: Set<String>?
             var options: Set<String>?
         }
-        guard let data, let legacy = try? JSONDecoder().decode([String: LegacyGrant].self, from: data) else {
+        struct Wrapped: Decodable { var storage: [String: LegacyGrant] }
+        guard let data else { return nil }
+        let decoder = JSONDecoder()
+        guard let legacy = (try? decoder.decode(Wrapped.self, from: data).storage)
+            ?? (try? decoder.decode([String: LegacyGrant].self, from: data)) else {
             return nil
         }
         var grants = Grants()
@@ -148,7 +155,9 @@ public final class UserDefaultsGrantPersistence: GrantPersistence {
             grants[integration] = IntegrationGrant(
                 enabled: old.enabled ?? false,
                 writesEnabled: old.writesEnabled ?? false,
-                deletionsEnabled: options.contains("deletions"),
+                // "delete_created_only" limited deleting to items MacBridge made. That
+                // limit no longer exists, so don't widen it to deleting anything.
+                deletionsEnabled: options.contains("deletions") && !options.contains("delete_created_only"),
                 selected: old.selected ?? [],
                 options: Set(options.compactMap(GrantOption.init(rawValue:)))
             )

@@ -88,7 +88,7 @@ public struct StatusTool: Sendable {
                 if stale > 0 {
                     entry.staleSelections = stale
                     entry.issues.append(IssueJSON(
-                        message: "\(plural(stale, "shared item")) no longer exist.",
+                        message: stale == 1 ? "1 shared item no longer exists." : "\(stale) shared items no longer exist.",
                         remedy: "Ask the user to review \(name) in MacBridgeMCP Settings."
                     ))
                 }
