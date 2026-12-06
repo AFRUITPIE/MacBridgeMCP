@@ -79,7 +79,8 @@ public final class ToolRunner: Sendable {
                 grants: grants,
                 environment: environment,
                 idempotency: idempotency,
-                progress: progress
+                progress: progress,
+                grantStore: grantStore
             )
             let result = try await tool.run(argumentObject, context)
             try Task.checkCancellation()

@@ -25,6 +25,8 @@ public struct ToolContext: Sendable {
     public let environment: ToolEnvironment
     public let idempotency: IdempotencyStore
     public let progress: ToolProgressHandler
+    /// Where resources created by a tool are shared. `nil` in contexts that can't change grants.
+    let grantStore: GrantStore?
 
     public init(
         toolName: String,
@@ -32,7 +34,8 @@ public struct ToolContext: Sendable {
         grants: Grants,
         environment: ToolEnvironment = ToolEnvironment(),
         idempotency: IdempotencyStore = IdempotencyStore(),
-        progress: @escaping ToolProgressHandler = { _, _, _ in }
+        progress: @escaping ToolProgressHandler = { _, _, _ in },
+        grantStore: GrantStore? = nil
     ) {
         self.toolName = toolName
         self.arguments = arguments
@@ -40,6 +43,19 @@ public struct ToolContext: Sendable {
         self.environment = environment
         self.idempotency = idempotency
         self.progress = progress
+        self.grantStore = grantStore
+    }
+
+    /// Shares a resource the tool just created (a list, folder or album), so the
+    /// assistant can use it right away. Lists created through MacBridgeMCP are
+    /// shared automatically, as Settings explains.
+    public func share(_ resourceID: String, in integration: Integration) {
+        grantStore?.update(integration) { $0.selected.insert(resourceID) }
+    }
+
+    /// Stops sharing a resource the tool just deleted.
+    public func unshare(_ resourceID: String, in integration: Integration) {
+        grantStore?.update(integration) { $0.selected.remove(resourceID) }
     }
 
     public var now: Date { environment.now() }
