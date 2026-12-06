@@ -117,6 +117,20 @@ struct MessagesTests {
         #expect(!backend.state.withLock(\.queriedConversations).contains("chat-secret"))
     }
 
+    @Test func allConversationsSharesEveryOne() async throws {
+        var grants = Grants()
+        grants[.messages] = IntegrationGrant(enabled: true, selected: [MessagesService.allKey])
+        let harness = ToolHarness(tools: MessagesService(backend: backend).tools, grants: grants)
+        let listed = await harness.ok("messages_list_conversations")["conversations"]?.arrayValue ?? []
+        let ids = listed.compactMap { $0["id"]?.stringValue }
+        #expect(ids.contains("chat-secret"))
+        _ = await harness.ok("messages_search", ["conversation_id": "chat-secret"])
+
+        let resources = try await MessagesService(backend: backend).resources()
+        #expect(resources.first?.id == MessagesService.allKey)
+        #expect(resources.dropFirst().allSatisfy { $0.parentID == MessagesService.allKey })
+    }
+
     @Test func goneConversationsAndMessagesAreStale() async {
         var grants = Grants()
         grants[.messages] = IntegrationGrant(enabled: true, selected: ["chat-ana", "chat-deleted"])

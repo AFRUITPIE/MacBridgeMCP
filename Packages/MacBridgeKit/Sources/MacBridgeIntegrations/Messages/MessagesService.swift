@@ -8,6 +8,12 @@ public struct MessagesService: IntegrationService {
     public var privacySettingsURL: URL { MacBridgeIntegrations.privacySettingsURL("Privacy_AllFiles") }
 
     static let defaultMaxChars = 20_000
+    /// Shares every conversation, including ones started later.
+    static let allKey = "all"
+
+    static func isShared(_ conversationID: String, _ grant: IntegrationGrant) -> Bool {
+        grant.selected.contains(allKey) || grant.selected.contains(conversationID)
+    }
 
     public init(backend: any MessagesBackend) {
         self.backend = backend
@@ -20,9 +26,8 @@ public struct MessagesService: IntegrationService {
     public func resources() async throws -> [ShareableResource] {
         let conversations = try await backend.conversations()
         let names = await backend.contactNames(for: Set(conversations.filter { $0.displayName?.nonEmpty == nil }.flatMap(\.participants)))
-        return conversations.map {
-            ShareableResource(id: $0.id, title: $0.title(names: names), group: "")
-        }
+        return [ShareableResource(id: Self.allKey, title: String(localized: "All Conversations"), group: "")]
+            + conversations.map { ShareableResource(id: $0.id, title: $0.title(names: names), group: "", parentID: Self.allKey) }
     }
 
     public var tools: [ToolDefinition] { [listConversations, search, get] }
@@ -34,7 +39,7 @@ public struct MessagesService: IntegrationService {
     }
 
     func sharedConversation(_ id: String, _ grant: IntegrationGrant) async throws -> Conversation {
-        guard grant.selected.contains(id) else { throw ToolError.notShared("The conversation", in: .messages) }
+        guard Self.isShared(id, grant) else { throw ToolError.notShared("The conversation", in: .messages) }
         let conversations = try await backendCall("Reading conversations") { try await backend.conversations() }
         guard let conversation = conversations.first(where: { $0.id == id }) else { throw ToolError.stale("The conversation") }
         return conversation
@@ -64,7 +69,7 @@ public struct MessagesService: IntegrationService {
         ) { input, context in
             let grant = try await ready(context)
             let shared = try await backendCall("Reading conversations") { try await backend.conversations() }
-                .filter { grant.selected.contains($0.id) }
+                .filter { Self.isShared($0.id, grant) }
             let page = try Paging.page(shared, cursor: input.cursor, limit: input.limit, context: context)
             let names = await backend.contactNames(for: Set(page.items.flatMap(\.participants)))
             struct Item: Encodable { var id: String; var name: String; var participants: [String]; var lastMessage: String? }

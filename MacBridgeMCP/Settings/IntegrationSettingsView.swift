@@ -86,6 +86,7 @@ struct IntegrationSettingsView: View {
         switch integration {
         case .notes: "Folders added later inside a shared folder are shared too."
         case .mail: "Mailboxes added later inside a shared mailbox are shared too."
+        case .messages: "With All Conversations on, new conversations are shared too."
         default: nil
         }
     }
