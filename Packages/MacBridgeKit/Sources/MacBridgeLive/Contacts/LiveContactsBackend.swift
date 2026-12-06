@@ -37,6 +37,26 @@ public struct LiveContactsBackend: ContactsBackend {
         return await permission()
     }
 
+    /// Names for phone numbers and email addresses, for labeling Messages conversations.
+    /// Empty unless Contacts access was already granted; never prompts.
+    public func displayNames(for handles: Set<String>) async -> [String: String] {
+        guard CNContactStore.authorizationStatus(for: .contacts) == .authorized, !handles.isEmpty else { return [:] }
+        return (try? await box.perform { store in
+            var names: [String: String] = [:]
+            let keys = [CNContactFormatter.descriptorForRequiredKeys(for: .fullName)]
+            for handle in handles.sorted().prefix(500) {
+                let predicate = handle.contains("@")
+                    ? CNContact.predicateForContacts(matchingEmailAddress: handle)
+                    : CNContact.predicateForContacts(matching: CNPhoneNumber(stringValue: handle))
+                if let contact = try? store.unifiedContacts(matching: predicate, keysToFetch: keys).first,
+                   let name = CNContactFormatter.string(from: contact, style: .fullName), !name.isEmpty {
+                    names[handle] = name
+                }
+            }
+            return names
+        }) ?? [:]
+    }
+
     public func accounts() async throws -> [ContactAccount] {
         try await box.perform { store in
             try store.containers(matching: nil).map {

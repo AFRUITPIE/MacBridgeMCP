@@ -22,6 +22,7 @@ let package = Package(
         .library(name: "MacBridgeCore", targets: ["MacBridgeCore"]),
         .library(name: "MacBridgeIntegrations", targets: ["MacBridgeIntegrations"]),
         .library(name: "MacBridgeIPC", targets: ["MacBridgeIPC"]),
+        .library(name: "MCPStdio", targets: ["MCPStdio"]),
         .library(name: "MacBridgeHelperKit", targets: ["MacBridgeHelperKit"]),
         .library(name: "MacBridgeLive", targets: ["MacBridgeLive"]),
     ],
